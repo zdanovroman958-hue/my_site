@@ -571,62 +571,62 @@ const SAVE_KEY = "hashlab_empire_v1";
 // Реальные цены (декабрь 2026, РФ)
 const PARTS = {
   gpu:[
-    {id:"gtx1660s",name:"GTX 1660S 6GB",price:12000,hash:12,power:125,defectRisk:.08},
-    {id:"rtx3060",name:"RTX 3060 12GB",price:26000,hash:30,power:170,defectRisk:.06},
-    {id:"rtx5060",name:"RTX 5060 8GB",price:58990,hash:35,power:145,defectRisk:.05},
-    {id:"rtx3080",name:"RTX 3080 10GB",price:65000,hash:70,power:320,defectRisk:.09},
-    {id:"rtx5070",name:"RTX 5070 12GB",price:124990,hash:85,power:220,defectRisk:.07},
-    {id:"rx7800",name:"RX 7800 XT 16GB",price:78000,hash:110,power:260,defectRisk:.07},
-    {id:"rtx4070",name:"RTX 4070 12GB",price:95000,hash:125,power:200,defectRisk:.06},
-    {id:"rtx5080",name:"RTX 5080 16GB",price:245990,hash:215,power:360,defectRisk:.10},
-    {id:"rtx4090",name:"RTX 4090 24GB",price:210000,hash:340,power:450,defectRisk:.10},
-    {id:"rtx5090",name:"RTX 5090 24GB",price:380000,hash:450,power:450,defectRisk:.12}
+    {id:"gtx1660s",name:"GTX 1660S 6GB",price:12000,hash:12,power:125,defectRisk:.08,lvl:1},
+    {id:"rtx3060",name:"RTX 3060 12GB",price:30000,hash:30,power:170,defectRisk:.06,lvl:4},
+    {id:"rtx5060",name:"RTX 5060 8GB",price:70000,hash:35,power:145,defectRisk:.05,lvl:7},
+    {id:"rtx3080",name:"RTX 3080 10GB",price:110000,hash:70,power:320,defectRisk:.09,lvl:11},
+    {id:"rtx5070",name:"RTX 5070 12GB",price:220000,hash:85,power:220,defectRisk:.07,lvl:15},
+    {id:"rx7800",name:"RX 7800 XT 16GB",price:180000,hash:110,power:260,defectRisk:.07,lvl:19},
+    {id:"rtx4070",name:"RTX 4070 12GB",price:260000,hash:125,power:200,defectRisk:.06,lvl:23},
+    {id:"rtx5080",name:"RTX 5080 16GB",price:700000,hash:215,power:360,defectRisk:.10,lvl:29},
+    {id:"rtx4090",name:"RTX 4090 24GB",price:1000000,hash:340,power:450,defectRisk:.10,lvl:34},
+    {id:"rtx5090",name:"RTX 5090 24GB",price:2200000,hash:450,power:450,defectRisk:.12,lvl:38}
   ],
   cpu:[
-    {id:"r53600",name:"Ryzen 5 3600",price:6000,hash:6,power:65,defectRisk:.04,sock:"AM4"},
-    {id:"i312100",name:"Core i3-12100",price:9000,hash:8,power:60,defectRisk:.04,sock:"LGA1700"},
-    {id:"r55600",name:"Ryzen 5 5600",price:14000,hash:11,power:65,defectRisk:.04,sock:"AM4"},
-    {id:"i512600k",name:"Core i5-12600K",price:12500,hash:10,power:125,defectRisk:.05,sock:"LGA1700"},
-    {id:"r75800x3d",name:"Ryzen 7 5800X3D",price:30000,hash:20,power:105,defectRisk:.06,sock:"AM4"},
-    {id:"i714700k",name:"Core i7-14700K",price:42000,hash:18,power:190,defectRisk:.07,sock:"LGA1700"},
-    {id:"i914900k",name:"Core i9-14900K",price:70000,hash:30,power:253,defectRisk:.09,sock:"LGA1700"},
-    {id:"r97950x",name:"Ryzen 9 7950X",price:75000,hash:32,power:170,defectRisk:.08,sock:"AM5"}
+    {id:"r53600",name:"Ryzen 5 3600",price:6000,hash:6,power:65,defectRisk:.04,sock:"AM4",lvl:1},
+    {id:"i312100",name:"Core i3-12100",price:9000,hash:8,power:60,defectRisk:.04,sock:"LGA1700",lvl:3},
+    {id:"r55600",name:"Ryzen 5 5600",price:14000,hash:11,power:65,defectRisk:.04,sock:"AM4",lvl:6},
+    {id:"i512600k",name:"Core i5-12600K",price:25000,hash:10,power:125,defectRisk:.05,sock:"LGA1700",lvl:9},
+    {id:"r75800x3d",name:"Ryzen 7 5800X3D",price:70000,hash:20,power:105,defectRisk:.06,sock:"AM4",lvl:14},
+    {id:"i714700k",name:"Core i7-14700K",price:150000,hash:18,power:190,defectRisk:.07,sock:"LGA1700",lvl:20},
+    {id:"i914900k",name:"Core i9-14900K",price:300000,hash:30,power:253,defectRisk:.09,sock:"LGA1700",lvl:28},
+    {id:"r97950x",name:"Ryzen 9 7950X",price:350000,hash:32,power:170,defectRisk:.08,sock:"AM5",lvl:32}
   ],
   mb:[
-    {id:"b450m",name:"B450M",price:7000,sockets:["AM4"],ramType:"DDR4",pcieSlots:2,power:20},
-    {id:"b550m",name:"B550M-K",price:9000,sockets:["AM4"],ramType:"DDR4",pcieSlots:2,power:20},
-    {id:"b760m",name:"B760M-P",price:9500,sockets:["LGA1700"],ramType:"DDR4",pcieSlots:2,power:25},
-    {id:"b650",name:"B650",price:18000,sockets:["AM5"],ramType:"DDR5",pcieSlots:3,power:25},
-    {id:"x670",name:"X670E",price:38000,sockets:["AM5"],ramType:"DDR5",pcieSlots:3,power:35},
-    {id:"z790",name:"Z790",price:45000,sockets:["LGA1700"],ramType:"DDR5",pcieSlots:3,power:40},
-    {id:"x870e",name:"X870E",price:85000,sockets:["AM5"],ramType:"DDR5",pcieSlots:3,power:55}
+    {id:"b450m",name:"B450M",price:7000,sockets:["AM4"],ramType:"DDR4",pcieSlots:2,power:20,lvl:1},
+    {id:"b550m",name:"B550M-K",price:9000,sockets:["AM4"],ramType:"DDR4",pcieSlots:2,power:20,lvl:3},
+    {id:"b760m",name:"B760M-P",price:20000,sockets:["LGA1700"],ramType:"DDR4",pcieSlots:2,power:25,lvl:7},
+    {id:"b650",name:"B650",price:50000,sockets:["AM5"],ramType:"DDR5",pcieSlots:3,power:25,lvl:12},
+    {id:"x670",name:"X670E",price:120000,sockets:["AM5"],ramType:"DDR5",pcieSlots:3,power:35,lvl:18},
+    {id:"z790",name:"Z790",price:150000,sockets:["LGA1700"],ramType:"DDR5",pcieSlots:3,power:40,lvl:24},
+    {id:"x870e",name:"X870E",price:250000,sockets:["AM5"],ramType:"DDR5",pcieSlots:3,power:55,lvl:30}
   ],
   ram:[
-    {id:"ddr4_8",name:"DDR4 8GB 2666",price:1800,type:"DDR4",hash:1,power:5},
-    {id:"ddr4_16",name:"DDR4 16GB 3200",price:4500,type:"DDR4",hash:2,power:8},
-    {id:"ddr4_32",name:"DDR4 32GB 3600",price:7000,type:"DDR4",hash:3,power:9},
-    {id:"ddr5_16",name:"DDR5 16GB 5600",price:11000,type:"DDR5",hash:3,power:10},
-    {id:"ddr5_32",name:"DDR5 32GB 5600",price:44159,type:"DDR5",hash:4,power:10},
-    {id:"ddr5_48",name:"DDR5 48GB 6400",price:94799,type:"DDR5",hash:6,power:12},
-    {id:"ddr5_64",name:"DDR5 64GB 6000",price:30000,type:"DDR5",hash:7,power:13},
-    {id:"ddr5_128",name:"DDR5 128GB 6400",price:60000,type:"DDR5",hash:12,power:16}
+    {id:"ddr4_8",name:"DDR4 8GB 2666",price:1800,type:"DDR4",hash:1,power:5,lvl:1},
+    {id:"ddr4_16",name:"DDR4 16GB 3200",price:4500,type:"DDR4",hash:2,power:8,lvl:2},
+    {id:"ddr4_32",name:"DDR4 32GB 3600",price:7000,type:"DDR4",hash:3,power:9,lvl:5},
+    {id:"ddr5_16",name:"DDR5 16GB 5600",price:25000,type:"DDR5",hash:3,power:10,lvl:10},
+    {id:"ddr5_32",name:"DDR5 32GB 5600",price:80000,type:"DDR5",hash:4,power:10,lvl:15},
+    {id:"ddr5_48",name:"DDR5 48GB 6400",price:160000,type:"DDR5",hash:6,power:12,lvl:20},
+    {id:"ddr5_64",name:"DDR5 64GB 6000",price:90000,type:"DDR5",hash:7,power:13,lvl:25},
+    {id:"ddr5_128",name:"DDR5 128GB 6400",price:150000,type:"DDR5",hash:12,power:16,lvl:30}
   ],
   psu:[
-    {id:"psu430",name:"430W Bronze",price:2200,watts:430},
-    {id:"psu550",name:"550W Bronze",price:3500,watts:550},
-    {id:"psu650",name:"650W Gold",price:4800,watts:650},
-    {id:"psu750",name:"750W Gold",price:8500,watts:750},
-    {id:"psu1000",name:"1000W Platinum",price:18000,watts:1000},
-    {id:"psu1200",name:"1200W Platinum",price:28000,watts:1200},
-    {id:"psu1600",name:"1600W Titanium",price:48000,watts:1600}
+    {id:"psu430",name:"430W Bronze",price:2200,watts:430,lvl:1},
+    {id:"psu550",name:"550W Bronze",price:3500,watts:550,lvl:3},
+    {id:"psu650",name:"650W Gold",price:4800,watts:650,lvl:6},
+    {id:"psu750",name:"750W Gold",price:15000,watts:750,lvl:10},
+    {id:"psu1000",name:"1000W Platinum",price:40000,watts:1000,lvl:16},
+    {id:"psu1200",name:"1200W Platinum",price:80000,watts:1200,lvl:22},
+    {id:"psu1600",name:"1600W Titanium",price:150000,watts:1600,lvl:30}
   ],
   cool:[
-    {id:"stock",name:"Боксовый кулер",price:400,cooling:.08},
-    {id:"air",name:"Башенный кулер",price:900,cooling:.15},
-    {id:"tower",name:"Двухбашенный кулер",price:4500,cooling:.22},
-    {id:"aio240",name:"AIO 240mm",price:7500,cooling:.30},
-    {id:"aio360",name:"AIO 360mm",price:14000,cooling:.45},
-    {id:"custom",name:"Двойная петля СВО",price:30000,cooling:.65}
+    {id:"stock",name:"Боксовый кулер",price:400,cooling:.08,lvl:1},
+    {id:"air",name:"Башенный кулер",price:900,cooling:.15,lvl:2},
+    {id:"tower",name:"Двухбашенный кулер",price:9000,cooling:.22,lvl:6},
+    {id:"aio240",name:"AIO 240mm",price:16000,cooling:.30,lvl:12},
+    {id:"aio360",name:"AIO 360mm",price:32000,cooling:.45,lvl:18},
+    {id:"custom",name:"Двойная петля СВО",price:80000,cooling:.65,lvl:26}
   ]
 };
 
@@ -1279,14 +1279,16 @@ function renderHardware(){
       badges.push(`<span class="pbadge">❓ Не проверено</span>`);
     }
     const spec = `${it.hash?it.hash+" MH/s · ":""}${it.power||it.watts||0} Вт${it.sockets?" · "+it.sockets.join("/"):""}${it.type?" · "+it.type:""}`;
-    return `<div class="part">
+    const lvlReq = it.lvl||0;
+    const locked = G.playerLevel < lvlReq;
+    return `<div class="part${locked?"":""}">
       <div class="part-head">
-        <div><div class="part-name">${it.name}</div><div class="part-spec">${spec}</div></div>
+        <div><div class="part-name">${it.name}${locked?` <span class="pbadge defect">🔒 ур.${lvlReq}</span>`:""}</div><div class="part-spec">${spec}</div></div>
         <div class="part-price">${fmt(price)}₽</div>
       </div>
       <div class="part-badges">${badges.join("")}</div>
       <div class="part-actions">
-        <button class="btn buy" onclick="buyPart(${i})">Купить</button>
+        <button class="btn buy" onclick="buyPart(${i})" ${locked?"disabled":""}>${locked?`🔒 ур.${lvlReq}`:"Купить"}</button>
         ${isUsed && !it.inspected ? `<button class="btn inspect" onclick="inspectPart(${i})">Осмотр (500₽)</button>` : ""}
         ${isUsed ? `<button class="btn haggle" onclick="hagglePart(${i})">Торг</button>` : ""}
       </div>
@@ -1322,6 +1324,7 @@ function hagglePart(idx){
 function buyPart(idx){
   const it = G.hardwareOffers[idx];
   const price = getPartPrice(it);
+  if(G.playerLevel < (it.lvl||0)){ addLog(`Нужен ${it.lvl} уровень для покупки`,"warn"); renderHardware(); return; }
   if(G.money < price){ addLog("Не хватает денег","bad"); return; }
   G.money -= price;
   const owned = {...it, boughtAt: Date.now()};
@@ -1454,6 +1457,7 @@ function swapRigPart(rigIdx, slot, uid){
   if(rig.broken){ addLog("Сперва почини риг","bad"); renderRigs(); return; }
   const it = G.inventory.find(i=>i.uid===uid && i.cat===slot);
   if(!it){ addLog("Деталь не найдена","bad"); return; }
+  if(G.playerLevel < (it.lvl||0)){ addLog(`Нужен ${it.lvl} уровень для установки`,"warn"); renderRigs(); return; }
   // Проверки совместимости с учётом остальных установленных частей
   if(slot==="cpu" && rig.parts.mb && !rig.parts.mb.sockets.includes(it.sock)){ addLog("Процессор несовместим с материнкой","bad"); renderRigs(); return; }
   if(slot==="mb"){
@@ -2877,14 +2881,14 @@ function gameLoop(now){
 
 /* ================= КОНТРАКТЫ ================= */
 const CONTRACTS = [
-  {id:"c_lvl10", name:"Воротила",   icon:"📈", desc:"Достигни 10 уровня игрока",        metric:"playerLevel", goal:10,   reward:1500000,  lvl:5},
-  {id:"c_hashM", name:"Миллионер хеша", icon:"⛏️", desc:"Намайни 1 000 000 хешей",      metric:"totalHashes", goal:1000000, reward:5000000, lvl:10},
-  {id:"c_trades",name:"Титан рынка", icon:"💱", desc:"Проведи 250 сделок",              metric:"totalTrades", goal:250,   reward:8000000,  lvl:12},
-  {id:"c_crit",  name:"Крит-бог",    icon:"💥", desc:"Выбей 1000 критических хешей",    metric:"totalCrits",  goal:1000,  reward:15000000, lvl:16},
-  {id:"c_boss",  name:"Охотник",     icon:"👹", desc:"Убей 40 боссов",                  metric:"bossKills",   goal:40,    reward:20000000, lvl:20},
-  {id:"c_hashB", name:"Гигаферма",   icon:"🏭", desc:"Намайни 25 000 000 хешей",        metric:"totalHashes", goal:25000000, reward:60000000, lvl:30},
-  {id:"c_rig",   name:"Промышленность", icon:"🏗️", desc:"Собери 20 ригов",             metric:"rigsOwned",   goal:20,    reward:50000000, lvl:25},
-  {id:"c_prest", name:"Вечность",    icon:"🌟", desc:"Сделай 3 престижа",               metric:"prestige",    goal:3,     reward:99999999, lvl:1}
+  {id:"c_lvl10", name:"Воротила",   icon:"📈", desc:"Достигни 10 уровня игрока",        metric:"playerLevel", goal:10,   reward:250000,   lvl:5},
+  {id:"c_hashM", name:"Миллионер хеша", icon:"⛏️", desc:"Намайни 1 000 000 хешей",      metric:"totalHashes", goal:1000000, reward:1500000, lvl:10},
+  {id:"c_trades",name:"Титан рынка", icon:"💱", desc:"Проведи 250 сделок",              metric:"totalTrades", goal:250,   reward:2000000,  lvl:12},
+  {id:"c_crit",  name:"Крит-бог",    icon:"💥", desc:"Выбей 1000 критических хешей",    metric:"totalCrits",  goal:1000,  reward:4000000,  lvl:16},
+  {id:"c_boss",  name:"Охотник",     icon:"👹", desc:"Убей 40 боссов",                  metric:"bossKills",   goal:40,    reward:6000000,  lvl:20},
+  {id:"c_hashB", name:"Гигаферма",   icon:"🏭", desc:"Намайни 25 000 000 хешей",        metric:"totalHashes", goal:25000000, reward:20000000, lvl:30},
+  {id:"c_rig",   name:"Промышленность", icon:"🏗️", desc:"Собери 20 ригов",             metric:"rigsOwned",   goal:20,    reward:15000000, lvl:25},
+  {id:"c_prest", name:"Вечность",    icon:"🌟", desc:"Сделай 3 престижа",               metric:"prestige",    goal:3,     reward:40000000, lvl:1}
 ];
 G.contractsClaimed = G.contractsClaimed || {};
 function contractProgress(c){
