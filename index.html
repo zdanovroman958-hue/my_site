@@ -568,46 +568,73 @@ const SAVE_KEY = "hashlab_empire_v1";
 // Реальные цены (декабрь 2026, РФ)
 const PARTS = {
   gpu:[
+    {id:"gtx1660s",name:"GTX 1660S 6GB",price:12000,hash:15,power:125,defectRisk:.08},
+    {id:"rtx3060",name:"RTX 3060 12GB",price:26000,hash:32,power:170,defectRisk:.06},
     {id:"rtx5060",name:"RTX 5060 8GB",price:58990,hash:28,power:145,defectRisk:.05},
     {id:"rtx5070",name:"RTX 5070 12GB",price:124990,hash:62,power:220,defectRisk:.07},
+    {id:"rtx3080",name:"RTX 3080 10GB",price:65000,hash:88,power:320,defectRisk:.09},
+    {id:"rtx4070",name:"RTX 4070 12GB",price:95000,hash:96,power:200,defectRisk:.06},
+    {id:"rx7800",name:"RX 7800 XT 16GB",price:78000,hash:105,power:260,defectRisk:.07},
     {id:"rtx5080",name:"RTX 5080 16GB",price:245990,hash:120,power:360,defectRisk:.10},
-    {id:"rtx5090",name:"RTX 5090 24GB",price:380000,hash:190,power:450,defectRisk:.12}
+    {id:"rtx5090",name:"RTX 5090 24GB",price:380000,hash:190,power:450,defectRisk:.12},
+    {id:"rtx4090",name:"RTX 4090 24GB",price:210000,hash:240,power:450,defectRisk:.10}
   ],
   cpu:[
     {id:"r53600",name:"Ryzen 5 3600",price:6000,hash:6,power:65,defectRisk:.04},
+    {id:"i312100",name:"Core i3-12100",price:9000,hash:8,power:60,defectRisk:.04},
+    {id:"r55600",name:"Ryzen 5 5600",price:14000,hash:11,power:65,defectRisk:.04},
     {id:"i512600k",name:"Core i5-12600K",price:12500,hash:10,power:125,defectRisk:.05},
-    {id:"i714700k",name:"Core i7-14700K",price:42000,hash:18,power:190,defectRisk:.07}
+    {id:"r75800x3d",name:"Ryzen 7 5800X3D",price:30000,hash:20,power:105,defectRisk:.06},
+    {id:"i714700k",name:"Core i7-14700K",price:42000,hash:18,power:190,defectRisk:.07},
+    {id:"i914900k",name:"Core i9-14900K",price:70000,hash:30,power:253,defectRisk:.09},
+    {id:"r97950x",name:"Ryzen 9 7950X",price:75000,hash:32,power:170,defectRisk:.08}
   ],
   mb:[
+    {id:"b450m",name:"B450M",price:7000,sockets:["AM4"],ramType:"DDR4",pcieSlots:2,power:20},
     {id:"b550m",name:"B550M-K",price:9000,sockets:["AM4"],ramType:"DDR4",pcieSlots:2,power:20},
     {id:"b760m",name:"B760M-P",price:9500,sockets:["LGA1700"],ramType:"DDR4",pcieSlots:2,power:25},
-    {id:"x670",name:"X670E",price:38000,sockets:["AM5"],ramType:"DDR5",pcieSlots:3,power:35}
+    {id:"b650",name:"B650",price:18000,sockets:["AM5"],ramType:"DDR5",pcieSlots:3,power:25},
+    {id:"x670",name:"X670E",price:38000,sockets:["AM5"],ramType:"DDR5",pcieSlots:3,power:35},
+    {id:"z790",name:"Z790",price:45000,sockets:["LGA1700"],ramType:"DDR5",pcieSlots:3,power:40},
+    {id:"x870e",name:"X870E",price:85000,sockets:["AM5"],ramType:"DDR5",pcieSlots:3,power:55}
   ],
   ram:[
+    {id:"ddr4_8",name:"DDR4 8GB 2666",price:1800,type:"DDR4",hash:1,power:5},
     {id:"ddr4_16",name:"DDR4 16GB 3200",price:4500,type:"DDR4",hash:2,power:8},
+    {id:"ddr4_32",name:"DDR4 32GB 3600",price:7000,type:"DDR4",hash:3,power:9},
+    {id:"ddr5_16",name:"DDR5 16GB 5600",price:11000,type:"DDR5",hash:3,power:10},
     {id:"ddr5_32",name:"DDR5 32GB 5600",price:44159,type:"DDR5",hash:4,power:10},
-    {id:"ddr5_48",name:"DDR5 48GB 6400",price:94799,type:"DDR5",hash:6,power:12}
+    {id:"ddr5_48",name:"DDR5 48GB 6400",price:94799,type:"DDR5",hash:6,power:12},
+    {id:"ddr5_64",name:"DDR5 64GB 6000",price:30000,type:"DDR5",hash:7,power:13},
+    {id:"ddr5_128",name:"DDR5 128GB 6400",price:60000,type:"DDR5",hash:12,power:16}
   ],
   psu:[
+    {id:"psu430",name:"430W Bronze",price:2200,watts:430},
     {id:"psu550",name:"550W Bronze",price:3500,watts:550},
+    {id:"psu650",name:"650W Gold",price:4800,watts:650},
     {id:"psu750",name:"750W Gold",price:8500,watts:750},
-    {id:"psu1000",name:"1000W Platinum",price:18000,watts:1000}
+    {id:"psu1000",name:"1000W Platinum",price:18000,watts:1000},
+    {id:"psu1200",name:"1200W Platinum",price:28000,watts:1200},
+    {id:"psu1600",name:"1600W Titanium",price:48000,watts:1600}
   ],
   cool:[
+    {id:"stock",name:"Боксовый кулер",price:400,cooling:.08},
     {id:"air",name:"Башенный кулер",price:900,cooling:.15},
+    {id:"tower",name:"Двухбашенный кулер",price:4500,cooling:.22},
     {id:"aio240",name:"AIO 240mm",price:7500,cooling:.30},
-    {id:"aio360",name:"AIO 360mm",price:14000,cooling:.45}
+    {id:"aio360",name:"AIO 360mm",price:14000,cooling:.45},
+    {id:"custom",name:"Двойная петля СВО",price:30000,cooling:.65}
   ]
 };
 
-const ELEC_TARIFF = 15; // ₽/кВт·ч
+const ELEC_TARIFF = 3.75; // ₽/кВт·ч
 const LOCATIONS = [
-  {name:"Гараж",      icon:"🚗", rent:12000,  move:0,        lvl:1,  hash:0},
-  {name:"Офис",       icon:"🏢", rent:25000,  move:150000,   lvl:8,  hash:.15},
-  {name:"Цех",        icon:"🏭", rent:45000,  move:700000,   lvl:15, hash:.30},
-  {name:"Дата-центр", icon:"🖥️", rent:75000,  move:2500000,  lvl:25, hash:.50},
-  {name:"Хост-ферма", icon:"🏗️", rent:110000, move:9000000,  lvl:40, hash:.80},
-  {name:"Мега-центр", icon:"🌆", rent:200000, move:35000000, lvl:60, hash:1.30}
+  {name:"Гараж",      icon:"🚗", rent:3000,   move:0,        lvl:1,  hash:0},
+  {name:"Офис",       icon:"🏢", rent:6250,   move:150000,   lvl:8,  hash:.15},
+  {name:"Цех",        icon:"🏭", rent:11250,  move:700000,   lvl:15, hash:.30},
+  {name:"Дата-центр", icon:"🖥️", rent:18750,  move:2500000,  lvl:25, hash:.50},
+  {name:"Хост-ферма", icon:"🏗️", rent:27500,  move:9000000,  lvl:40, hash:.80},
+  {name:"Мега-центр", icon:"🌆", rent:50000,  move:35000000, lvl:60, hash:1.30}
 ];
 function getLoc(){ const L = LOCATIONS[G.rent]; return L ? L : LOCATIONS[0]; }
 function getLocationHash(){ return getLoc().hash; }
@@ -621,7 +648,7 @@ function moveTo(i){
   addLog(`Переезд в «${L.name}»! +${Math.round(L.hash*100)}% хеша`,"good");
   chime(1400,.2,.05); renderBills(); updateHeader();
 }
-const INTERNET_COST = 4000;
+const INTERNET_COST = 1000;
 const TAX_RATE = 0.06;
 
 const SHOP_ITEMS = [
@@ -654,6 +681,7 @@ const ACHS = [
   {id:"boss_50",icon:"⚔️",name:"Убийца",desc:"50 боссов",cond:()=>G.bossKills>=50,reward:{ETX:200},title:"Охотник"},
   {id:"rig_1",icon:"🏭",name:"Фермер",desc:"Первый риг",cond:()=>G.rigs.length>=1,reward:{money:5000}},
   {id:"rig_6",icon:"🏗️",name:"Ферма",desc:"6 ригов",cond:()=>G.rigs.length>=6,reward:{BTX:10},title:"Фермер"},
+  {id:"rig_12",icon:"🏭",name:"Империя",desc:"12 ригов",cond:()=>G.rigs.length>=12,reward:{money:500000},title:"Магнат"},
   {id:"prestige_1",icon:"🌟",name:"Реинкарнация",desc:"Престиж",cond:()=>G.prestige.level>=1,reward:{money:50000},title:"Бессмертный"},
   {id:"card_12",icon:"🎴",name:"Коллекционер",desc:"Все 12 карт",cond:()=>CARDS.every(c=>(G.cards[c.id]||0)>0),reward:{BTX:20},title:"Коллекционер"},
   {id:"season_10",icon:"🏆",name:"Сезонщик",desc:"10 уровень сезона",cond:()=>G.seasonLevel>=10,reward:{money:30000},title:"Сезонщик"},
@@ -1280,7 +1308,7 @@ function assemblePC(){
     addLog("Заполни все слоты","bad"); return;
   }
   if(!b.mb.sockets.includes(b.cpu.sockets||"")){
-    const cpuSock = {r53600:"AM4",i512600k:"LGA1700",i714700k:"LGA1700"}[b.cpu.id];
+    const cpuSock = {r53600:"AM4",r55600:"AM4",r75800x3d:"AM4",i312100:"LGA1700",i512600k:"LGA1700",i714700k:"LGA1700",i914900k:"LGA1700",r97950x:"AM5"}[b.cpu.id];
     if(!b.mb.sockets.includes(cpuSock)){
       addLog("Процессор несовместим с материнкой","bad"); return;
     }
@@ -1292,7 +1320,7 @@ function assemblePC(){
   if(totalPower > b.psu.watts){
     addLog(`БП слабоват: нужно ${totalPower}Вт, есть ${b.psu.watts}Вт`,"bad"); return;
   }
-  if(G.rigs.length >= 6){ addLog("Максимум 6 ригов","bad"); return; }
+  if(G.rigs.length >= 12){ addLog("Максимум 12 ригов","bad"); return; }
 
   const hash = (b.gpu.hash||0)+(b.cpu.hash||0)+(b.ram.hash||0)+(b.mb.pcieSlots*2);
   const rig = {
@@ -2509,16 +2537,14 @@ function updateAll(){
   else tag.textContent = "Idle";
 
   renderMarket();
+}
 
-  if($("tab-upgrades").classList.contains("active")) buildUpgrades();
-  if($("tab-hardware").classList.contains("active")) renderHardware();
-  if($("tab-farm").classList.contains("active")){ renderBuild(); renderRigs(); }
-  if($("tab-bills").classList.contains("active")) renderBills();
-  if($("tab-shop").classList.contains("active")) buildShop();
-  if($("tab-auction").classList.contains("active")) buildAuction();
-  if($("tab-season").classList.contains("active")) buildSeason();
-  if($("tab-challenges").classList.contains("active")) buildChallenges();
-  if($("tab-prestige").classList.contains("active")) buildPrestige();
+function renderAll(){
+  buildUpgrades(); buildShop(); buildExchangeSelects(); buildSkillBranches();
+  buildQuests(); buildCampaign(); buildNpcs(); buildLootGrid(); buildCardGrid();
+  buildAchievements(); buildTitleList(); buildPrestige(); buildAuction(); buildSeason();
+  buildChallenges(); buildContracts(); renderBuild(); renderRigs(); renderHardware(); renderBills();
+  updateHeader(); updateAll();
 }
 
 /* ================= АНИМАЦИЯ КУЛЕРА ================= */
