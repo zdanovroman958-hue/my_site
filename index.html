@@ -939,11 +939,11 @@ const SKILLS = {
 const TITLES = ACHS.filter(a=>a.title).map(a=>({id:a.id,name:a.title,icon:a.icon}));
 
 const CHALLENGES = [
-  {id:"no_trade",name:"Без торговли",desc:"Только майнинг 5 минут",reward:{money:50000},req:()=>G.prestige.level>=1},
-  {id:"no_boss",name:"Без боссов",desc:"Ни одного босса не убей 3 минуты",reward:{money:30000},req:()=>G.prestige.level>=1},
-  {id:"hot",name:"Перегрев ×2",desc:"Нагрев в 2 раза быстрее",reward:{money:80000},req:()=>G.prestige.level>=2},
-  {id:"one_rig",name:"Один риг",desc:"Только 1 риг",reward:{money:100000},req:()=>G.prestige.level>=3},
-  {id:"no_upgrade",name:"Без улучшений",desc:"Ни одного апгрейда",reward:{money:60000},req:()=>G.prestige.level>=2}
+  {id:"no_trade", name:"Без торговли", desc:"Не проведи ни одной сделки 5 минут", duration:300, reward:{money:50000}, req:()=>G.prestige.level>=1},
+  {id:"no_boss", name:"Без боссов", desc:"Не убей ни одного босса 3 минуты", duration:180, reward:{money:30000}, req:()=>G.prestige.level>=1},
+  {id:"hot", name:"Перегрев ×2", desc:"Продержись 3 минуты при двойном нагреве", duration:180, reward:{money:80000}, req:()=>G.prestige.level>=2},
+  {id:"one_rig", name:"Один риг", desc:"Не строй больше одного рига 5 минут", duration:300, reward:{money:100000}, req:()=>G.prestige.level>=3},
+  {id:"no_upgrade", name:"Без улучшений", desc:"Не покупай апгрейды 5 минут", duration:300, reward:{money:60000}, req:()=>G.prestige.level>=2}
 ];
 
 /* ================= STATE ================= */
@@ -1026,6 +1026,7 @@ const G = {
   seasonEndsAt: Date.now()+14*24*60*60*1000,
 
   challengesDone:{},
+  activeChallenge:null,
   contractsClaimed:{},
   managers:{autoTap:false,autoSell:false,sellTarget:5,autoRepair:false},
   farmUpgrades:{hash:0,reward:0,slots:0,luck:0},
@@ -1103,6 +1104,7 @@ function load(){
     G.megaBoss.active = false;
     G.goldenTap = {active:false,timer:0,nextIn:35,el:null};
     G.currentEvent = null;
+    G.activeChallenge = null;
     G.boost = 0; G.heat = 0; G.combo = 0; G.overheated = false;
     // Оффлайн-майнинг: до 2 часов с 50% эффективностью
     const awayMs = Date.now() - (s.lastSaveTime || Date.now());
@@ -1412,6 +1414,7 @@ function assemblePC(){
   if(totalPower > b.psu.watts){
     addLog(`БП слабоват: нужно ${totalPower}Вт, есть ${b.psu.watts}Вт`,"bad"); return;
   }
+  if(G.activeChallenge && G.activeChallenge.id==="one_rig" && G.rigs.length>=1){ addLog("Испытание: разрешён только один риг","bad"); return; }
   if(G.rigs.length >= maxRigSlots()){ addLog("Максимум ригов","bad"); return; }
 
   const hash = (b.gpu.hash||0)+(b.cpu.hash||0)+(b.ram.hash||0)+(b.mb.pcieSlots*2);
@@ -2306,18 +2309,30 @@ function buildSeason(){
 }
 
 /* ================= ИСПЫТАНИЯ ================= */
+function challengeHeatMult(){ return (G.activeChallenge && G.activeChallenge.id==="hot" && !G.activeChallenge.failed) ? 2 : 1; }
 function buildChallenges(){
   $("challengesPanel").innerHTML = `
-    <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Испытания — забеги с ограничениями. Награда за прохождение — деньги и титул.</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Испытания — забеги с ограничениями на время. Награда — по успешному завершению.</div>
     ${CHALLENGES.map(c=>{
       const done = G.challengesDone[c.id];
       const locked = !c.req();
+      const isActive = G.activeChallenge && G.activeChallenge.id===c.id && !G.activeChallenge.failed;
+      const isFailed = G.activeChallenge && G.activeChallenge.id===c.id && G.activeChallenge.failed;
+      let state = "";
+      if(isActive){
+        const left = Math.max(0, Math.round(c.duration - (Date.now()-G.activeChallenge.startAt)/1000));
+        const mm = Math.floor(left/60), ss = (left%60).toString().padStart(2,"0");
+        const pct = Math.min(100, (1-left/c.duration)*100);
+        state = `<div style="font-size:10px;color:var(--cyan)">Идёт… ${mm}:${ss}</div>
+          <div style="height:4px;background:rgba(0,0,0,.4);border-radius:2px;margin:4px 0"><div style="height:100%;width:${pct}%;background:var(--cyan);border-radius:2px"></div></div>`;
+      } else if(isFailed){ state = `<div style="font-size:10px;color:var(--red)">Провалено — можно начать заново</div>`; }
       return `<div class="challenge ${done?"completed":""} ${locked?"locked":""}">
         <div class="challenge-name">🔥 ${c.name} ${done?"✓":""}</div>
         <div class="challenge-desc">${c.desc}</div>
         <div class="challenge-reward">Награда: ${fmt(c.reward.money)}₽</div>
-        <button class="btn buy" style="width:100%;margin-top:7px" onclick="startChallenge('${c.id}')" ${locked||done?"disabled":""}>
-          ${done?"✓ Пройдено":locked?`Нужен престиж`:"Начать"}
+        ${state}
+        <button class="btn buy" style="width:100%;margin-top:7px" onclick="startChallenge('${c.id}')" ${(locked||done||isActive)?"disabled":""}>
+          ${done?"✓ Пройдено":locked?"Нужен престиж":isActive?"В процессе":isFailed?"Начать заново":"Начать"}
         </button>
       </div>`;
     }).join("")}
@@ -2326,13 +2341,32 @@ function buildChallenges(){
 function startChallenge(id){
   const c = CHALLENGES.find(x=>x.id===id);
   if(!c || G.challengesDone[id] || !c.req()) return;
-  if(!confirm(`Начать "${c.name}"? Все текущие настройки сохранятся, но правила изменятся.`)) return;
-  G.challengesDone[id] = true;
-  G.money += c.reward.money;
-  addFeed(`🔥 Испытание "${c.name}" пройдено! +${fmt(c.reward.money)}₽`,"loot","★");
-  addLog(`Испытание: ${c.name}`,"good");
-  chime(1600,.25,.07);
+  if(G.activeChallenge && !G.activeChallenge.failed) return; // уже идёт другое
+  if(!confirm(`Начать "${c.name}" на ${Math.round(c.duration/60)} мин?`)) return;
+  G.activeChallenge = {id, startAt: Date.now(), failed:false, snapshot:{trades:G.totalTrades, boss:G.bossKills, rigs:G.rigs.length, upgrades:G.upgradeBuys}};
+  addLog(`Начато испытание: ${c.name}`,"warn");
+  chime(1200,.15,.05);
   buildChallenges();
+}
+function failChallenge(a){
+  a.failed = true; const c = CHALLENGES.find(x=>x.id===a.id);
+  addFeed(`❌ Испытание "${c.name}" провалено`,"fail","!"); addLog(`Испытание провалено: ${c.name}`,"bad");
+  chime(200,.3,.07); buildChallenges();
+}
+function tickChallenge(){
+  const a = G.activeChallenge; if(!a || a.failed) return;
+  const c = CHALLENGES.find(x=>x.id===a.id); if(!c) return;
+  if(a.id==="no_trade" && G.totalTrades > a.snapshot.trades) return failChallenge(a);
+  if(a.id==="no_boss" && G.bossKills > a.snapshot.boss) return failChallenge(a);
+  if(a.id==="one_rig" && G.rigs.length > a.snapshot.rigs) return failChallenge(a);
+  if(a.id==="no_upgrade" && G.upgradeBuys > a.snapshot.upgrades) return failChallenge(a);
+  if((Date.now()-a.startAt)/1000 >= c.duration){
+    G.challengesDone[a.id] = true;
+    G.money += c.reward.money; taxIncome(c.reward.money);
+    addFeed(`🔥 Испытание "${c.name}" пройдено! +${fmt(c.reward.money)}₽`,"loot","★");
+    addLog(`Испытание: ${c.name} пройдено`,"good"); chime(1600,.25,.07);
+    G.activeChallenge = null; buildChallenges(); updateHeader(); checkAchievements();
+  }
 }
 
 /* ================= ПРЕСТИЖ ================= */
@@ -2768,7 +2802,7 @@ function gameLoop(now){
   if(G.comboTimer>0){ G.comboTimer-=dt; if(G.comboTimer<=0){ G.combo=0; comboBadge.classList.remove("show"); } }
 
   // Нагрев
-  G.heat = clamp(G.heat + getHeatGain(G.selectedCoin)*dt - 18*dt, 0, 100);
+  G.heat = clamp(G.heat + getHeatGain(G.selectedCoin)*challengeHeatMult()*dt - 18*dt, 0, 100);
   if(G.overheated && G.heat<35){ G.overheated=false; addFeed("❄️ Остыл","success","✓"); }
 
   // Счета
@@ -2916,6 +2950,7 @@ function gameLoop(now){
   // Менеджеры и торговые заказы
   tickManagers(dt);
   orderTick(dt);
+  tickChallenge();
 
   // Квесты
   questAcc += dt;
