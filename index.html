@@ -1404,6 +1404,16 @@ function renderRigs(){
       </div>
       <div style="font-size:10px;color:var(--muted)">Состояние: ${Math.round(r.condition)}% · Нагрев: ${Math.round(r.heat)}%</div>
       <div class="rig-bar"><div class="rig-bar-fill" style="width:${r.condition}%;background:${r.condition>70?"#22c55e":r.condition>40?"#f59e0b":"#ef4444"}"></div></div>
+      <details style="margin-top:8px"><summary style="font-size:10px;color:var(--muted);cursor:pointer">🔄 Замена комплектующих</summary>
+        ${["gpu","cpu","mb","ram","psu","cool"].map(slot=>`
+          <div style="display:flex;gap:5px;align-items:center;margin:4px 0">
+            <span style="font-size:9px;width:72px;color:var(--muted)">${SLOT_LABELS[slot]}</span>
+            <select class="rig-select" style="flex:1" onchange="swapRigPart(${i},'${slot}',this.value)">
+              <option value="">${r.parts[slot]?r.parts[slot].name:"—"}</option>
+              ${G.inventory.filter(x=>x.cat===slot).map(o=>`<option value="${o.uid}">${o.name}${o.condition==="used"?" (Б/У)":""} ${o.hash!=null?"· "+o.hash+" MH/s":""}${o.watts?" · "+o.watts+"Вт":""}${o.cooling?" · охл "+o.cooling:""}</option>`).join("")}
+            </select>
+          </div>`).join("")}
+      </details>
       <div class="rig-actions">
         <select class="rig-select" onchange="setRigCoin(${i},this.value)">
           ${COIN_KEYS.map(k=>`<option value="${k}" ${r.coin===k?"selected":""}>${COINS[k].sym} ${k}</option>`).join("")}
@@ -1427,6 +1437,41 @@ function sellRig(idx){
   const price = Math.round(r.parts.gpu.price*.5 + r.parts.cpu.price*.3);
   G.money += price; G.rigs.splice(idx,1);
   addLog(`Продан ${r.name} за ${fmt(price)}₽`,"good"); renderAll();
+}
+function recalcRig(rig){
+  const p = rig.parts;
+  rig.hash = (p.gpu.hash||0)+(p.cpu.hash||0)+(p.ram.hash||0)+(p.mb.pcieSlots*2);
+  rig.power = (p.gpu.power||0)+(p.cpu.power||0)+(p.mb.power||0)+(p.ram.power||0)+50;
+}
+function rigPowerWith(rig, slot, it){
+  const P = {...rig.parts, [slot]: it};
+  return (P.gpu.power||0)+(P.cpu.power||0)+(P.mb.power||0)+(P.ram.power||0)+50;
+}
+function swapRigPart(rigIdx, slot, uid){
+  const rig = G.rigs[rigIdx]; if(!rig) return;
+  const inst = rig.parts[slot];
+  if(!uid || !inst || uid === inst.uid) return;
+  if(rig.broken){ addLog("Сперва почини риг","bad"); renderRigs(); return; }
+  const it = G.inventory.find(i=>i.uid===uid && i.cat===slot);
+  if(!it){ addLog("Деталь не найдена","bad"); return; }
+  // Проверки совместимости с учётом остальных установленных частей
+  if(slot==="cpu" && rig.parts.mb && !rig.parts.mb.sockets.includes(it.sock)){ addLog("Процессор несовместим с материнкой","bad"); renderRigs(); return; }
+  if(slot==="mb"){
+    if(rig.parts.cpu && !it.sockets.includes(rig.parts.cpu.sock)){ addLog("Материнка несовместима с процессором","bad"); renderRigs(); return; }
+    if(rig.parts.ram && rig.parts.ram.type !== it.ramType){ addLog("Память несовместима с материнкой","bad"); renderRigs(); return; }
+  }
+  if(slot==="ram" && rig.parts.mb && it.type !== rig.parts.mb.ramType){ addLog("Память несовместима с материнкой","bad"); renderRigs(); return; }
+  if(rigPowerWith(rig, slot, it) > rig.parts.psu.watts){ addLog("БП не тянет новую комплектующую","bad"); renderRigs(); return; }
+  // Меняем
+  const oldName = inst.name;
+  rig.parts[slot] = it;
+  G.inventory.push({...inst, uid: inst.uid});
+  const invIdx = G.inventory.findIndex(x=>x.uid===uid);
+  if(invIdx>=0) G.inventory.splice(invIdx,1);
+  recalcRig(rig);
+  addLog(`${SLOT_LABELS[slot]}: ${oldName} → ${it.name}`,"good");
+  chime(1200,.15,.05);
+  renderRigs(); renderBuild(); updateHeader(); updateAll();
 }
 
 /* ================= СЧЕТА ================= */
