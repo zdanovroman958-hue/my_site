@@ -532,6 +532,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
   <button class="fbtn" id="dailyBtn" title="Ежедневка">🎁</button>
   <button class="fbtn" id="profileBtn" title="Профиль">👤</button>
   <button class="fbtn" id="musicBtn" title="Звук">🔇</button>
+  <button class="fbtn" id="autoTapBtn" title="Авто-тап" onclick="flipAutoTap()">🤖</button>
   <button class="fbtn" onclick="resetSave()" title="Сброс">🔄</button>
 </div>
 
@@ -1630,13 +1631,13 @@ function checkLevelUp(){
 /* ================= TAP ================= */
 const coolerStage = $("coolerStage"), comboBadge=$("comboBadge"), overheatBadge=$("overheatBadge");
 
-function doTap(e){
+function doTap(e, free){
   if(G.currentEvent || G.currentModal) return;
   if(G.fermShutdown){ addLog("Ферма отключена — оплати счета","bad"); return; }
   const coin = G.selectedCoin;
   if(!isCoinUnlocked(coin)) return;
-  if(G.energy < 1){ addLog("Мало энергии","warn"); return; }
-  G.energy -= 1;
+  if(!free && G.energy < 1){ addLog("Мало энергии","warn"); return; }
+  if(!free) G.energy -= 1;
 
   if(G.boss.active && !G.boss.hidden && G.boss.type !== "armored"){
     const dmg = 5 + getEffectiveRate()*2;
@@ -3048,7 +3049,17 @@ function toggleManager(id){
     if(G.money < m.cost){ addLog("Не хватает","bad"); renderManage(); return; }
     G.money -= m.cost; G.managers[id] = true; addLog(`Нанят: ${m.name}`,"good");
   }
-  renderManage(); updateHeader(); chime(1200,.15,.05);
+  renderManage(); updateHeader(); chime(1200,.15,.05); syncAutoTapBtn();
+}
+function syncAutoTapBtn(){
+  const b=$("autoTapBtn"); if(!b) return;
+  b.style.outline = G.managers.autoTap ? "2px solid var(--cyan)" : "none";
+  b.title = G.managers.autoTap ? "Авто-тап: вкл" : "Авто-тап: выкл";
+}
+function flipAutoTap(){
+  const m=MANAGERS.find(x=>x.id==="autoTap");
+  if(!G.managers.autoTap && G.money < m.cost){ addLog(`Нужно нанять Стажёра за ${fmt(m.cost)}₽`,"warn"); return; }
+  toggleManager("autoTap");
 }
 function managerAutoSell(){
   if(!G.managers.autoSell) return;
@@ -3059,7 +3070,7 @@ function managerAutoSell(){
 function tickManagers(dt){
   if(G.managers.autoTap && !G.currentModal && !G.fermShutdown && G.energy > 1){
     G.autoTapTimer = (G.autoTapTimer||0) + dt;
-    if(G.autoTapTimer >= 1){ G.autoTapTimer = 0; doTap({}); }
+    if(G.autoTapTimer >= 1){ G.autoTapTimer = 0; doTap({}, true); }
   }
   if(G.managers.autoRepair){
     for(const r of G.rigs){
@@ -3445,6 +3456,7 @@ function init(){
   renderExchangeOrder();
   renderStats();
   renderAbilities();
+  syncAutoTapBtn();
   renderBuild();
   renderRigs();
   renderBills();
