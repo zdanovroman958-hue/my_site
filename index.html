@@ -466,7 +466,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       <button class="subtab" data-sub="campaign">📖 Кампания</button>
       <button class="subtab" data-sub="npcs">🤝 NPC</button>
     </div>
-    <div class="subtab-content active" id="sub-daily-quests"><div id="questList"></div></div>
+    <div class="subtab-content active" id="sub-daily-quests">
+      <button class="btn buy" style="width:100%;margin-bottom:8px" onclick="claimAllQuests()">🎁 Забрать все награды</button>
+      <div id="questList"></div>
+    </div>
     <div class="subtab-content" id="sub-campaign"><div id="campaignList"></div></div>
     <div class="subtab-content" id="sub-npcs"><div id="npcList"></div></div>
   </div>
@@ -1872,7 +1875,54 @@ function claimQuest(id){
   buildQuests(); updateHeader();
 }
 
-/* ================= КАМПАНИЯ ================= */
+function claimAllQuests(){
+  let count=0, total=0;
+  // 1) забираем все выполненные из текущего списка
+  for(const q of G.quests){
+    if(q && !q.claimed && q.getProgress() >= q.target){
+      q.claimed = true; G.money += q.reward.money; taxIncome(q.reward.money);
+      total += q.reward.money; count++;
+    }
+  }
+  // 2) заполняем пустые слоты новыми и сразу забираем те, что уже выполнены
+  let guard = 0;
+  while(guard++ < 200){
+    let changed = false;
+    const pool = QUEST_POOL.filter(p=>!G.quests.some(q=>q && q.id===p.id && !q.claimed));
+    for(let i=0;i<G.quests.length;i++){
+      if(G.quests[i] && G.quests[i].claimed){
+        if(!pool.length){ G.quests.splice(i,1); i--; changed = true; continue; }
+        const idx = Math.floor(Math.random()*pool.length);
+        const cand = {...pool.splice(idx,1)[0], claimed:false};
+        if(cand.getProgress() >= cand.target){
+          cand.claimed = true; G.money += cand.reward.money; taxIncome(cand.reward.money);
+          total += cand.reward.money; count++; changed = true;
+        }
+        G.quests[i] = cand;
+      }
+    }
+    if(!changed) break;
+  }
+  // 3) доводим список до 5, сразу забирая уже выполненные
+  const pool2 = QUEST_POOL.filter(p=>!G.quests.some(q=>q && q.id===p.id && !q.claimed));
+  while(G.quests.length < 5 && pool2.length){
+    const idx = Math.floor(Math.random()*pool2.length);
+    const cand = {...pool2.splice(idx,1)[0], claimed:false};
+    if(cand.getProgress() >= cand.target){
+      cand.claimed = true; G.money += cand.reward.money; taxIncome(cand.reward.money);
+      total += cand.reward.money; count++;
+    }
+    G.quests.push(cand);
+  }
+  if(count > 0){
+    addFeed(`🎁 Забрано наград: ${count} за +${fmt(total)}₽`,"loot","★");
+    addLog(`Забрано ${count} наград квестов`,"good");
+    chime(1400,.2,.06);
+  } else {
+    addLog("Нет выполненных наград","info");
+  }
+  buildQuests(); updateHeader();
+}
 function buildCampaign(){
   $("campaignList").innerHTML = MISSIONS.map((m,i)=>{
     const done = i < G.missionIndex;
