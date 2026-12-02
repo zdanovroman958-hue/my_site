@@ -1319,16 +1319,14 @@ function renderHardware(){
       badges.push(`<span class="pbadge">❓ Не проверено</span>`);
     }
     const spec = `${it.hash?it.hash+" MH/s · ":""}${it.power||it.watts||0} Вт${it.sockets?" · "+it.sockets.join("/"):""}${it.type?" · "+it.type:""}`;
-    const lvlReq = it.lvl||0;
-    const locked = G.playerLevel < lvlReq;
-    return `<div class="part${locked?"":""}">
+    return `<div class="part">
       <div class="part-head">
-        <div><div class="part-name">${it.name}${locked?` <span class="pbadge defect">🔒 ур.${lvlReq}</span>`:""}</div><div class="part-spec">${spec}</div></div>
+        <div><div class="part-name">${it.name}</div><div class="part-spec">${spec}</div></div>
         <div class="part-price">${fmt(price)}₽</div>
       </div>
       <div class="part-badges">${badges.join("")}</div>
       <div class="part-actions">
-        <button class="btn buy" onclick="buyPart(${i})" ${locked?"disabled":""}>${locked?`🔒 ур.${lvlReq}`:"Купить"}</button>
+        <button class="btn buy" onclick="buyPart(${i})">Купить</button>
         ${isUsed && !it.inspected ? `<button class="btn inspect" onclick="inspectPart(${i})">Осмотр (500₽)</button>` : ""}
         ${isUsed ? `<button class="btn haggle" onclick="hagglePart(${i})">Торг</button>` : ""}
       </div>
@@ -1364,7 +1362,6 @@ function hagglePart(idx){
 function buyPart(idx){
   const it = G.hardwareOffers[idx];
   const price = getPartPrice(it);
-  if(G.playerLevel < (it.lvl||0)){ addLog(`Нужен ${it.lvl} уровень для покупки`,"warn"); renderHardware(); return; }
   if(G.money < price){ addLog("Не хватает денег","bad"); return; }
   G.money -= price;
   const owned = {...it, boughtAt: Date.now()};
@@ -1499,7 +1496,6 @@ function swapRigPart(rigIdx, slot, uid){
   if(rig.broken){ addLog("Сперва почини риг","bad"); renderRigs(); return; }
   const it = G.inventory.find(i=>i.uid===uid && i.cat===slot);
   if(!it){ addLog("Деталь не найдена","bad"); return; }
-  if(G.playerLevel < (it.lvl||0)){ addLog(`Нужен ${it.lvl} уровень для установки`,"warn"); renderRigs(); return; }
   // Проверки совместимости с учётом остальных установленных частей
   if(slot==="cpu" && rig.parts.mb && !rig.parts.mb.sockets.includes(it.sock)){ addLog("Процессор несовместим с материнкой","bad"); renderRigs(); return; }
   if(slot==="mb"){
