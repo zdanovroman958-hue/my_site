@@ -1085,6 +1085,8 @@ const G = {
   abilities:{timeWarp:{unlocked:false,until:0},luckBoost:{unlocked:false,until:0},rewardBoost:{unlocked:false,until:0}},
   records:{maxMoney:0,bestCombo:0,maxHashesPerSec:0},
   statsSeries:{t:[],h:[],m:[]},
+  demand:{gpu:1,cpu:1,mb:1,ram:1,psu:1,cool:1},
+  neural:{enabled:false,trained:0,threshold:.12,history:{},streak:0},
 
   musicOn:false,
   lastSaveTime:Date.now(),
@@ -1125,6 +1127,7 @@ function save(){
       managers:G.managers, farmUpgrades:G.farmUpgrades, autoClaim:G.autoClaim, theme:G.theme,
       contractsClaimed:G.contractsClaimed, lifetimeHashes:G.lifetimeHashes,
       abilities:G.abilities, records:G.records, difficulty:G.difficulty,
+      demand:G.demand, neural:G.neural,
       quests:G.quests.map(q=>({id:q.id,claimed:q.claimed})),
       lastSaveTime:G.lastSaveTime
     };
@@ -1144,7 +1147,7 @@ function load(){
       "npcTrust","npcQuestsDone","weather","weatherEndsAt","lastDailyClaim","dailyStreak",
       "seasonLevel","seasonXP","seasonEndsAt","challengesDone","musicOn",
       "managers","farmUpgrades","autoClaim","theme","contractsClaimed","lastSaveTime","lifetimeHashes",
-      "abilities","records","statsSeries","difficulty"];
+      "abilities","records","statsSeries","difficulty","demand","neural"];
     keys.forEach(k => { if(s[k]!==undefined) G[k]=s[k]; });
     if(s.flags) Object.assign(G.flags, s.flags);
     if(s.upgrades) for(const k of Object.keys(G.upgrades)) if(s.upgrades[k]) G.upgrades[k].level=s.upgrades[k];
@@ -1349,7 +1352,7 @@ function generateOffers(cat){
   return items;
 }
 function getPartPrice(item){
-  return Math.round(item.price * item.priceMult * diff().partMult);
+  return Math.round(item.price * item.priceMult * diff().partMult * getDemandFactor(item.cat));
 }
 function renderHardware(){
   const list = $("hardwareList");
@@ -1373,6 +1376,8 @@ function renderHardware(){
     const isUsed = it.condition==="used";
     const badges = [];
     badges.push(isUsed?`<span class="pbadge used">Б/У</span>`:`<span class="pbadge new">Новое</span>`);
+    const db = demandBadge(it.cat);
+    if(db) badges.push(`<span class="pbadge" style="color:${getDemandFactor(it.cat)>=1.15?"var(--orange)":"var(--cyan)"}">${db}</span>`);
     if(isUsed && it.inspected && it.realDefects.length){
       badges.push(`<span class="pbadge defect">⚠ ${it.realDefects.join(", ")}</span>`);
     }
@@ -3015,6 +3020,8 @@ function gameLoop(now){
   tickManagers(dt);
   orderTick(dt);
   tickChallenge();
+  tickDemand(dt);
+  neuralTrain(dt);
 
   // Квесты
   questAcc += dt;
@@ -3210,6 +3217,8 @@ function renderManage(){
     ${managers}
     <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 8px">Модернизация фермы</div>
     ${upgrades}
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 8px">ИИ-трейдер</div>
+    <div id="neuralBlock"></div>
     <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 8px">Активные способности</div>
     <div id="abilityBlock"></div>
     <div class="item-card" style="display:block">
@@ -3237,7 +3246,8 @@ function renderManage(){
       </div>
     </div>
   `;
-  renderAbilities();
+renderAbilities();
+  renderNeuralUI();
 }
 function setDifficulty(d){
   if(!DIFFICULTY[d]) return;
@@ -3451,6 +3461,97 @@ function sampleStats(){
   G.records.maxMoney=Math.max(G.records.maxMoney||0, G.money);
   G.records.bestCombo=Math.max(G.records.bestCombo||0, G.combo);
   G.records.maxHashesPerSec=Math.max(G.records.maxHashesPerSec||0, getEffectiveRate());
+}
+
+/* ================= СПРОС И ИИ-ТРЕЙДЕР ================= */
+const DEMAND_KEYS = ["gpu","cpu","mb","ram","psu","cool"];
+function tickDemand(dt){
+  for(const k of DEMAND_KEYS){
+    const d = G.demand[k]||1;
+    const drift = (Math.random()-.5)*.012*dt*10;
+    const revert = (1-d)*.02*dt*10;
+    G.demand[k] = Math.min(1.6, Math.max(.6, d + drift + revert));
+  }
+}
+function getDemandFactor(cat){ return G.demand[cat] || 1; }
+function demandBadge(cat){
+  const f = getDemandFactor(cat);
+  return f >= 1.15 ? `🔥` + Math.round((f-1)*100)+"%" : f <= .85 ? `❄️ `+Math.round((1-f)*100)+"%" : "";
+}
+function neuralAdvice(coin){
+  const n = G.neural, h = n.history[coin] || [];
+  if(h.length < 4) return {signal:"обучение", conf:0};
+  const avg = h.reduce((s,x)=>s+x,0)/h.length;
+  const price = G.prices[coin];
+  const dev = price/avg - 1;
+  const conf = Math.min(.95, .4 + n.threshold*6 + h.length*.002 + Math.abs(dev)*2);
+  if(dev > n.threshold) return {signal:"sell", conf:Math.round(conf*100), price, avg};
+  if(dev < -n.threshold) return {signal:"buy", conf:Math.round(conf*100), price, avg};
+  return {signal:"hold", conf:Math.round(conf*100), price, avg};
+}
+function neuralTrain(dt){
+  const n = G.neural;
+  for(const k of COIN_KEYS){
+    n.history[k] = n.history[k] || [];
+    n.history[k].push(G.prices[k]);
+    if(n.history[k].length > 60) n.history[k].shift();
+  }
+  n.trained += dt;
+  // с каждым "занятием" снижаем порог срабатывания (учится тоньше чувствовать сигналы)
+  n.threshold = Math.max(.04, .12 - n.trained*.00004);
+  if(n.enabled){
+    for(const k of COIN_KEYS){
+      const a = neuralAdvice(k);
+      if(a.conf >= 60 && Math.random() < .03*dt*10){
+        if(a.signal === "buy" && G.money >= a.price*20){ buyCoinAmount(k, 20); }
+        else if(a.signal === "sell" && G.coins[k] >= 5){ sellCoinAmount(k, Math.floor(G.coins[k]/2)); }
+      }
+    }
+  }
+}
+function buyCoinAmount(k, qty){
+  const cost = qty * G.prices[k];
+  if(G.money < cost) return;
+  G.money -= cost; G.coins[k] += qty; G.costBasis[k] += cost;
+  G.avgPrice[k] = G.costBasis[k]/G.coins[k]; G.totalTrades++;
+}
+function sellCoinAmount(k, qty){
+  if(G.coins[k] < qty) return;
+  const rev = qty * G.prices[k] * (1 + skillBonus().sellPrice);
+  G.money += rev; G.coins[k] -= qty;
+  G.costBasis[k] = Math.max(0, G.costBasis[k] - qty*G.avgPrice[k]);
+  G.avgPrice[k] = G.costBasis[k]/Math.max(1e-9, G.coins[k]);
+  G.totalTrades++; taxIncome(rev*.5);
+}
+function toggleNeural(){
+  const n = G.neural;
+  if(n.enabled){ n.enabled = false; addLog("ИИ-трейдер отключён","info"); }
+  else {
+    if(G.money < 2000000){ addLog("Нужно 2 000 000₽ на ИИ-трейдера","warn"); renderManage(); return; }
+    G.money -= 2000000; n.enabled = true; addLog("ИИ-трейдер запущен (обучается)","good");
+  }
+  renderManage(); renderMarket(); updateHeader();
+}
+function renderNeuralUI(){
+  const el = $("neuralBlock"); if(!el) return;
+  const n = G.neural;
+  const adv = COIN_KEYS.map(k=>{
+    const a = neuralAdvice(k);
+    const col = a.signal==="buy"?"var(--green)":a.signal==="sell"?"var(--red)":"var(--muted)";
+    const txt = a.signal==="buy"?"🟢 покупать":a.signal==="sell"?"🔴 продавать":a.signal==="hold"?"◽ держать":"🟡 обучается";
+    return `<div style="display:flex;justify-content:space-between;font-size:10px;padding:2px 0;border-bottom:1px solid var(--line)">
+      <span>${COINS[k].sym} ${k}</span><span style="color:${col}">${txt} · ${a.conf}%</span></div>`;
+  }).join("");
+  el.innerHTML = `
+    <div class="item-card" style="display:block">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="font-size:20px">🧠</div>
+        <div style="flex:1"><div style="font-weight:800">ИИ-трейдер ${n.enabled?"🟢":"⚪"}</div>
+        <div style="font-size:10px;color:var(--muted)">Учится на цене и советует покупать/продавать. Прогресс обучения: ${Math.min(100, Math.round(n.trained*4))}%</div></div>
+        <button class="btn ${n.enabled?"":"buy"}" onclick="toggleNeural()">${n.enabled?"Выключить":"Запустить (2 млн ₽)"}</button>
+      </div>
+      <div style="margin-top:8px">${adv}</div>
+    </div>`;
 }
 
 /* ================= TABS ================= */
