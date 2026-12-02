@@ -555,7 +555,7 @@ function chime(f=880,d=.15,v=.04){
 
 /* ================= CONFIG ================= */
 const COINS = {
-  TAP:{name:"TAPCOIN",sym:"⚡",color:"#22d3ee",basePrice:1.5,baseChance:.18,baseReward:2,unlockAt:0,heatMult:1},
+  TAP:{name:"TAPCOIN",sym:"⚡",color:"#22d3ee",basePrice:1.5,baseChance:.14,baseReward:1.5,unlockAt:0,heatMult:1},
   DGC:{name:"DOGECOIN",sym:"🐕",color:"#fbbf24",basePrice:6,baseChance:.10,baseReward:4,unlockAt:2000,heatMult:1.25},
   ETX:{name:"ETHERX",sym:"💎",color:"#a78bfa",basePrice:25,baseChance:.05,baseReward:3,unlockAt:15000,heatMult:1.55},
   BTX:{name:"BITCOINX",sym:"🪙",color:"#f97316",basePrice:120,baseChance:.02,baseReward:3,unlockAt:80000,heatMult:2}
@@ -598,9 +598,9 @@ const PARTS = {
   ]
 };
 
-const ELEC_TARIFF = 6.5; // ₽/кВт·ч
-const RENT_OPTIONS = {garage:5000, office:15000, warehouse:50000};
-const INTERNET_COST = 1500;
+const ELEC_TARIFF = 15; // ₽/кВт·ч
+const RENT_OPTIONS = {garage:12000, office:35000, warehouse:120000};
+const INTERNET_COST = 4000;
 const TAX_RATE = 0.06;
 
 const SHOP_ITEMS = [
@@ -829,7 +829,7 @@ const CHALLENGES = [
 
 /* ================= STATE ================= */
 const G = {
-  money: 50000,
+  money: 1000,
   energyBill: 0,
   rentBill: 0,
   internetBill: 0,
@@ -852,12 +852,12 @@ const G = {
   selectedCoin:"TAP",
 
   upgrades:{
-    blade:{level:1,baseCost:5000,mult:1.8,max:10,name:"Лопасти",icon:"🌀",desc:"Сильнее тап"},
-    asic:{level:1,baseCost:8000,mult:1.85,max:10,name:"ASIC",icon:"⚙️",desc:"+2.5 хеша/сек"},
-    luck:{level:1,baseCost:15000,mult:1.9,max:10,name:"Удача",icon:"🍀",desc:"+1.5% шанс"},
-    reward:{level:1,baseCost:20000,mult:1.9,max:10,name:"Награда",icon:"💎",desc:"+25% к награде"},
-    cooling:{level:1,baseCost:25000,mult:1.9,max:10,name:"Охлажд.",icon:"❄️",desc:"-12% нагрева"},
-    auto:{level:0,baseCost:50000,mult:2.0,max:10,name:"Автопоток",icon:"🤖",desc:"+0.8 хеша/сек"}
+    blade:{level:1,baseCost:15000,mult:2.4,max:10,name:"Лопасти",icon:"🌀",desc:"Сильнее тап"},
+    asic:{level:1,baseCost:25000,mult:2.4,max:10,name:"ASIC",icon:"⚙️",desc:"+2 хеша/сек"},
+    luck:{level:1,baseCost:40000,mult:2.4,max:10,name:"Удача",icon:"🍀",desc:"+1.5% шанс"},
+    reward:{level:1,baseCost:55000,mult:2.4,max:10,name:"Награда",icon:"💎",desc:"+25% к награде"},
+    cooling:{level:1,baseCost:60000,mult:2.4,max:10,name:"Охлажд.",icon:"❄️",desc:"-12% нагрева"},
+    auto:{level:0,baseCost:120000,mult:2.4,max:10,name:"Автопоток",icon:"🤖",desc:"+0.5 хеша/сек"}
   },
   upgradeBuys:0,
   shopBought:{},
@@ -1027,7 +1027,7 @@ function totalRigHash(){
   return G.rigs.reduce((s,r)=>s+(r.broken?0:r.hash*(r.condition/100)),0);
 }
 function getBaseHashRate(){
-  let r = 2 + (G.upgrades.asic.level-1)*2.5 + G.upgrades.auto.level*.8;
+  let r = 1 + (G.upgrades.asic.level-1)*2 + G.upgrades.auto.level*.5;
   if(G.flags.quantumRig) r += 100;
   if(G.flags.legendaryRig) r += 500;
   r += perkLevel("p_auto")*10;
@@ -1056,7 +1056,7 @@ function getChance(coin=G.selectedCoin){
 }
 function getReward(coin=G.selectedCoin){
   const base = COINS[coin].baseReward;
-  const upg = Math.pow(1.25, G.upgrades.reward.level-1);
+  const upg = Math.pow(1.15, G.upgrades.reward.level-1);
   const shop = (G.flags.timeDilation?1.25:1)*(G.flags.fortune?1.5:1);
   const perk = 1 + perkLevel("p_boost")*.1;
   const halving = Math.pow(.7, G.halvingCount);
