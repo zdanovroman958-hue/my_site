@@ -1,0 +1,3398 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>HashLab Ultra — 14 механик</title>
+<style>
+:root{
+  --bg:#04060c;--panel:rgba(15,22,38,.82);--panel2:rgba(10,14,24,.9);
+  --line:rgba(148,163,184,.13);--line2:rgba(148,163,184,.3);
+  --text:#e6edf7;--muted:#8895a9;
+  --cyan:#22d3ee;--violet:#a78bfa;--green:#22c55e;--red:#ef4444;
+  --gold:#fbbf24;--orange:#f97316;--pink:#ec4899;--blue:#3b82f6;
+  --shadow:0 12px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.03);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:
+  radial-gradient(1400px 900px at 15% -10%,#12203a 0,transparent 55%),
+  radial-gradient(1000px 800px at 90% 110%,#221240 0,transparent 55%),
+  var(--bg);color:var(--text);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;
+  min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(rgba(148,163,184,.07) 1px,transparent 1px);
+  background-size:26px 26px;
+  mask:radial-gradient(circle at 50% 20%,#000 0,transparent 78%)}
+.app{max-width:1440px;margin:0 auto;padding:12px 12px 90px;position:relative;z-index:1}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-logo{width:38px;height:38px;border-radius:11px;
+  background:conic-gradient(from 0deg,var(--cyan),var(--violet),var(--pink),var(--cyan));
+  display:grid;place-items:center;box-shadow:0 0 22px rgba(34,211,238,.5);
+  animation:hue 8s linear infinite}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+.brand-logo svg{width:20px;height:20px}
+.brand h1{font-size:16px;margin:0;letter-spacing:.3px}
+.brand h1 span{color:var(--cyan)}
+.brand p{font-size:10px;color:var(--muted);margin:0}
+.hstats{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.hpill{background:var(--panel);border:1px solid var(--line);border-radius:999px;
+  padding:6px 11px;display:flex;align-items:center;gap:6px;
+  font-size:12px;font-variant-numeric:tabular-nums;transition:.15s;
+  cursor:pointer;backdrop-filter:blur(8px)}
+.hpill:hover{border-color:var(--line2);transform:translateY(-1px)}
+.hpill.wallet{cursor:pointer}
+.hpill.profile{cursor:pointer}
+.hpill .sym{font-size:13px}
+.hpill .amt{font-weight:800}
+.hpill .cap{color:var(--muted);font-size:10px}
+.hpill.weather{color:var(--gold)}
+.hpill.daily{color:var(--pink)}
+.hpill.daily.ready{animation:pulseSoft 2s ease-in-out infinite}
+@keyframes pulseSoft{0%,100%{box-shadow:0 0 0 0 rgba(236,72,153,.5)}50%{box-shadow:0 0 0 8px rgba(236,72,153,0)}}
+.hpill.mega{color:var(--red);animation:pulseSoft 1.2s ease-in-out infinite}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.1fr);gap:12px;align-items:start}
+@media(max-width:1100px){.grid{grid-template-columns:1fr 1fr}.market-panel{grid-column:1/-1}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:14px;backdrop-filter:blur(12px);box-shadow:var(--shadow);position:relative}
+.panel h2{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);
+  margin:0 0 10px;font-weight:800;display:flex;align-items:center;justify-content:space-between}
+.panel h2 .tag{font-size:9px;padding:2px 8px;border-radius:6px;background:rgba(34,211,238,.16);
+  color:var(--cyan);letter-spacing:.5px;text-transform:none;font-weight:700}
+
+.cooler-stage{position:relative;aspect-ratio:1/1;max-width:420px;margin:0 auto;border-radius:20px;
+  background:radial-gradient(circle at 50% 18%,rgba(34,211,238,.15),transparent 55%),
+    radial-gradient(circle at 50% 100%,rgba(167,139,250,.12),transparent 60%),
+    linear-gradient(180deg,#0c1424,#04070e);
+  border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;
+  cursor:pointer;user-select:none;transition:transform .08s,box-shadow .2s,border-color .2s;
+  box-shadow:0 0 0 1px rgba(0,0,0,.4),0 24px 60px rgba(0,0,0,.65)}
+.cooler-stage:active{transform:scale(.985)}
+.cooler-stage.shake{animation:shake .18s linear}
+@keyframes shake{0%,100%{transform:translate(0,0) scale(.985)}
+  25%{transform:translate(-2px,1px) scale(.985)}50%{transform:translate(2px,-1px) scale(.985)}
+  75%{transform:translate(-1px,-2px) scale(.985)}}
+.cooler-stage.overheated{box-shadow:0 0 0 1px rgba(239,68,68,.55),
+  0 0 70px rgba(239,68,68,.4),0 24px 60px rgba(0,0,0,.6);border-color:rgba(239,68,68,.45)}
+.cooler-stage.rain-glow{box-shadow:0 0 0 1px rgba(59,130,246,.4),0 0 60px rgba(59,130,246,.25),0 24px 60px rgba(0,0,0,.6)}
+.cooler-stage.storm-glow{box-shadow:0 0 0 1px rgba(167,139,250,.5),0 0 60px rgba(167,139,250,.4),0 24px 60px rgba(0,0,0,.6)}
+.cooler-stage.solar-glow{box-shadow:0 0 0 1px rgba(251,191,36,.5),0 0 60px rgba(251,191,36,.35),0 24px 60px rgba(0,0,0,.6)}
+.cooler-svg{width:94%;height:94%;display:block;filter:drop-shadow(0 0 24px rgba(34,211,238,.12))}
+.blades-group{transform-origin:0 0;will-change:transform}
+.tap-ripple{position:absolute;pointer-events:none;border-radius:50%;border:2px solid var(--cyan);
+  width:20px;height:20px;transform:translate(-50%,-50%) scale(0);
+  animation:ripple .6s ease-out forwards;opacity:.8}
+@keyframes ripple{to{transform:translate(-50%,-50%) scale(14);opacity:0}}
+.float-num{position:absolute;pointer-events:none;font-weight:900;font-size:17px;
+  text-shadow:0 2px 10px rgba(0,0,0,.9);animation:floatUp .9s ease-out forwards;
+  z-index:5;font-variant-numeric:tabular-nums;white-space:nowrap}
+@keyframes floatUp{0%{transform:translate(-50%,0) scale(.8);opacity:0}
+  20%{opacity:1;transform:translate(-50%,-14px) scale(1.1)}
+  100%{transform:translate(-50%,-100px) scale(1);opacity:0}}
+.combo-badge{position:absolute;top:10px;right:10px;
+  background:linear-gradient(135deg,var(--gold),var(--orange));
+  color:#0a0e1a;font-weight:900;font-size:12px;padding:3px 9px;border-radius:8px;
+  box-shadow:0 4px 16px rgba(251,191,36,.55);transform:scale(0);
+  transition:transform .15s cubic-bezier(.34,1.56,.64,1);z-index:6;pointer-events:none}
+.combo-badge.show{transform:scale(1)}
+.overheat-badge{position:absolute;top:10px;left:10px;
+  background:linear-gradient(135deg,var(--red),#b91c1c);color:#fff;font-weight:900;
+  font-size:10px;padding:3px 8px;border-radius:8px;
+  animation:pulseRed .9s ease-in-out infinite;z-index:6;pointer-events:none;display:none}
+.overheat-badge.show{display:block}
+@keyframes pulseRed{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.6)}
+  50%{box-shadow:0 0 0 12px rgba(239,68,68,0)}}
+.boss-overlay{position:absolute;inset:auto 8px 8px 8px;
+  background:linear-gradient(180deg,rgba(120,20,20,.92),rgba(60,10,10,.96));
+  border:1px solid rgba(239,68,68,.65);border-radius:12px;padding:8px 10px;
+  z-index:7;display:none;box-shadow:0 4px 24px rgba(239,68,68,.4)}
+.boss-overlay.show{display:block;animation:bossIn .3s ease-out}
+@keyframes bossIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.boss-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.boss-name{font-size:12px;font-weight:900;color:#fff;display:flex;align-items:center;gap:6px}
+.boss-timer{font-size:11px;font-weight:800;color:#fca5a5;font-variant-numeric:tabular-nums}
+.boss-hp-track{height:11px;background:rgba(0,0,0,.65);border-radius:6px;overflow:hidden;position:relative}
+.boss-hp-fill{height:100%;background:linear-gradient(90deg,#dc2626,#f97316);border-radius:6px;transition:width .1s}
+.boss-hp-fill.shield{background:linear-gradient(90deg,#3b82f6,#22d3ee)}
+.boss-hp-fill.poison{background:linear-gradient(90deg,#84cc16,#22c55e)}
+.boss-hp-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.boss-hint{font-size:9px;color:#fecaca;text-align:center;margin-top:4px;font-weight:700}
+.mega-boss-overlay{position:absolute;inset:8px 8px auto 8px;
+  background:linear-gradient(180deg,rgba(80,10,60,.92),rgba(40,5,30,.96));
+  border:1px solid rgba(236,72,153,.7);border-radius:12px;padding:8px 10px;
+  z-index:7;display:none;box-shadow:0 4px 24px rgba(236,72,153,.4)}
+.mega-boss-overlay.show{display:block;animation:bossIn .3s ease-out}
+.mega-boss-name{color:#f9a8d4}
+.golden-tap{position:absolute;font-size:34px;cursor:pointer;z-index:8;
+  filter:drop-shadow(0 0 14px gold);animation:goldenPulse .5s ease-in-out infinite alternate;
+  user-select:none}
+@keyframes goldenPulse{from{transform:scale(1) rotate(-10deg)}to{transform:scale(1.18) rotate(10deg)}}
+
+.gauges{margin-top:11px;display:grid;gap:7px}
+.gauge{background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.gauge-label{display:flex;justify-content:space-between;align-items:baseline;
+  font-size:9.5px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+.gauge-label b{color:var(--text);font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:800}
+.gauge-track{height:7px;background:rgba(0,0,0,.55);border-radius:999px;overflow:hidden}
+.gauge-fill{height:100%;border-radius:999px;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .15s}
+.gauge-fill.heat{background:linear-gradient(90deg,#22c55e,#f59e0b 60%,#ef4444);transition:width .25s}
+.gauge.overheated .gauge-fill.heat{animation:pulseHeat .8s ease-in-out infinite}
+@keyframes pulseHeat{0%,100%{filter:brightness(1)}50%{filter:brightness(1.5)}}
+
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.stat-cell{background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:9px;padding:7px;text-align:center}
+.stat-cell .k{font-size:8.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px;font-weight:700}
+.stat-cell .v{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+
+.coin-selector{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:9px}
+.coin-btn{background:rgba(10,14,26,.82);border:1px solid var(--line);border-radius:9px;
+  padding:7px 3px;cursor:pointer;transition:.15s;color:var(--text);
+  display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit}
+.coin-btn:hover{border-color:var(--line2);transform:translateY(-1px)}
+.coin-btn.active{border-color:var(--cyan);background:rgba(34,211,238,.12);box-shadow:0 0 12px rgba(34,211,238,.15)}
+.coin-btn.locked{opacity:.35;cursor:not-allowed}
+.coin-btn .sym{font-size:16px}
+.coin-btn .name{font-size:8.5px;font-weight:800;letter-spacing:.5px;color:var(--muted)}
+.coin-btn.active .name{color:var(--cyan)}
+
+.feed{height:290px;overflow-y:auto;background:rgba(4,8,16,.9);border:1px solid var(--line);
+  border-radius:10px;padding:8px;font-family:ui-monospace,"SF Mono",Consolas,monospace;
+  font-size:11px;line-height:1.75}
+.feed::-webkit-scrollbar{width:5px}
+.feed::-webkit-scrollbar-thumb{background:rgba(148,163,184,.2);border-radius:3px}
+.feed-item{padding:1px 3px;border-radius:4px;display:flex;gap:6px;align-items:baseline;
+  animation:feedIn .22s ease-out;white-space:nowrap}
+@keyframes feedIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.feed-item .hash{color:#64748b;flex-shrink:0}
+.feed-item .icon{font-weight:900;width:12px;text-align:center}
+.feed-item .amt{font-variant-numeric:tabular-nums;font-weight:700}
+.feed-item .time{color:rgba(148,163,184,.32);font-size:8.5px;margin-left:auto}
+.feed-item.success{background:rgba(34,197,94,.07)}
+.feed-item.success .icon{color:var(--green)}
+.feed-item.success .amt{color:#86efac}
+.feed-item.success .hash{color:#86efac;opacity:.5}
+.feed-item.fail .icon{color:#b91c1c}
+.feed-item.fail .hash{color:#475569}
+.feed-item.crit{background:rgba(251,191,36,.14)}
+.feed-item.crit .icon{color:var(--gold)}
+.feed-item.crit .amt{color:var(--gold);text-shadow:0 0 8px rgba(251,191,36,.7)}
+.feed-item.system{color:var(--cyan);font-style:italic}
+.feed-item.system .icon{color:var(--cyan)}
+.feed-item.system .hash{color:var(--cyan);opacity:.7;font-style:normal}
+.feed-item.event{color:var(--pink);font-weight:700}
+.feed-item.loot{color:var(--gold);font-weight:700}
+
+.market-panel canvas{width:100%;height:210px;display:block;border-radius:10px;background:#04080f;border:1px solid var(--line)}
+.price-row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;gap:10px}
+.price-big{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.price-change{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:7px;font-variant-numeric:tabular-nums}
+.price-change.up{background:rgba(34,197,94,.16);color:var(--green)}
+.price-change.down{background:rgba(239,68,68,.16);color:var(--red)}
+.holdings{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:9px 0}
+.hcell{background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:9px;padding:7px;text-align:center}
+.hcell .k{font-size:8.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px;font-weight:700}
+.hcell .v{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.trade{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px}
+.trade input{grid-column:1/-1;background:rgba(4,8,16,.9);border:1px solid var(--line);color:var(--text);
+  border-radius:8px;padding:8px 10px;font-size:12.5px;font-variant-numeric:tabular-nums;outline:none;font-family:inherit}
+.trade input:focus{border-color:var(--cyan)}
+.trade button{border:1px solid var(--line);background:rgba(30,41,59,.72);color:var(--text);
+  border-radius:8px;padding:7px 3px;font-size:10.5px;font-weight:800;cursor:pointer;transition:.15s;font-family:inherit}
+.trade button:hover:not(:disabled){background:rgba(51,65,85,.92)}
+.trade button:disabled{opacity:.35;cursor:not-allowed}
+.trade button.buy{background:linear-gradient(135deg,#15803d,#166534);border-color:rgba(34,197,94,.45)}
+.trade button.buy:hover:not(:disabled){filter:brightness(1.15)}
+.trade button.sell{background:linear-gradient(135deg,#991b1b,#7f1d1d);border-color:rgba(239,68,68,.45)}
+.trade button.sell:hover:not(:disabled){filter:brightness(1.15)}
+.trade button.mini{font-size:8.5px;padding:5px 2px}
+
+.prediction{margin-top:10px;padding:9px;background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:10px}
+.prediction h3{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);
+  margin:0 0 7px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.pred-timer{font-size:10px;color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
+.pred-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pred-btn{padding:9px;border-radius:9px;border:1px solid;font-weight:800;font-size:12px;
+  cursor:pointer;transition:.15s;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pred-btn .sub{font-size:9px;opacity:.8;font-weight:600}
+.pred-btn.up{background:rgba(34,197,94,.15);border-color:rgba(34,197,94,.45);color:#86efac}
+.pred-btn.up:hover{background:rgba(34,197,94,.28)}
+.pred-btn.down{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.45);color:#fca5a5}
+.pred-btn.down:hover{background:rgba(239,68,68,.28)}
+.pred-btn:disabled{opacity:.4;cursor:not-allowed}
+.pred-active{padding:9px;border-radius:9px;background:rgba(251,191,36,.16);
+  border:1px solid rgba(251,191,36,.45);text-align:center}
+.pred-active .dir{font-size:11px;font-weight:900;color:var(--gold);letter-spacing:.5px}
+.pred-active .amt{font-size:13px;font-weight:900;color:#fff;margin-top:2px;font-variant-numeric:tabular-nums}
+
+.tabs-panel{margin-top:12px}
+.tab-bar{display:flex;gap:3px;margin-bottom:10px;border-bottom:1px solid var(--line);overflow-x:auto;padding-bottom:0}
+.tab-bar::-webkit-scrollbar{height:0}
+.tab-btn{background:transparent;border:none;color:var(--muted);padding:8px 12px;font-size:11px;
+  font-weight:800;cursor:pointer;border-bottom:2px solid transparent;transition:.15s;
+  letter-spacing:.3px;white-space:nowrap;font-family:inherit}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+.tab-btn .badge{display:inline-block;background:var(--red);color:#fff;font-size:8px;
+  padding:0 5px;border-radius:8px;margin-left:4px;font-weight:900;vertical-align:top}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.subtabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.subtab{background:rgba(10,14,26,.72);border:1px solid var(--line);color:var(--muted);
+  padding:5px 11px;font-size:10.5px;font-weight:700;cursor:pointer;border-radius:7px;transition:.15s;font-family:inherit}
+.subtab:hover{color:var(--text);border-color:var(--line2)}
+.subtab.active{background:rgba(34,211,238,.14);color:var(--cyan);border-color:rgba(34,211,238,.4)}
+.subtab-content{display:none}
+.subtab-content.active{display:block}
+
+.upg-grid,.shop-grid,.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.upgrade{background:linear-gradient(180deg,rgba(20,28,45,.92),rgba(12,17,30,.92));
+  border:1px solid var(--line);border-radius:11px;padding:10px 12px;display:flex;gap:10px;
+  align-items:center;transition:.15s}
+.upgrade:hover{border-color:var(--line2);transform:translateY(-1px)}
+.upgrade.affordable{border-color:rgba(34,211,238,.35)}
+.upgrade-icon{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;
+  font-size:17px;background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(167,139,250,.22));
+  border:1px solid var(--line);flex-shrink:0}
+.upgrade-main{flex:1;min-width:0}
+.upgrade-name{font-size:12px;font-weight:800;display:flex;justify-content:space-between;
+  gap:6px;align-items:baseline}
+.upgrade-name .lvl{font-size:9px;color:var(--muted);font-weight:600;background:rgba(0,0,0,.3);
+  padding:1px 6px;border-radius:5px}
+.upgrade-desc{font-size:10px;color:var(--muted);margin-top:2px}
+.upgrade-buy{background:linear-gradient(135deg,#0e7490,#7c3aed);color:#fff;border:none;
+  border-radius:8px;padding:6px 9px;font-size:10px;font-weight:800;cursor:pointer;
+  min-width:82px;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;
+  align-items:center;gap:1px;box-shadow:0 4px 16px rgba(124,58,237,.32);transition:.12s;font-family:inherit}
+.upgrade-buy:hover:not(:disabled){filter:brightness(1.15);transform:scale(1.02)}
+.upgrade-buy:disabled{background:rgba(30,41,59,.8);color:var(--muted);cursor:not-allowed;box-shadow:none}
+.upgrade-buy .c{font-size:8px;opacity:.75;font-weight:600}
+
+.shop-item{background:linear-gradient(180deg,rgba(20,28,45,.92),rgba(12,17,30,.92));
+  border:1px solid var(--line);border-radius:11px;padding:11px;display:flex;flex-direction:column;gap:8px;transition:.15s}
+.shop-item:hover{border-color:var(--line2);transform:translateY(-1px)}
+.shop-item.bought{opacity:.5;border-color:rgba(34,197,94,.35)}
+.shop-item.available{border-color:rgba(251,191,36,.35);box-shadow:0 0 22px rgba(251,191,36,.07)}
+.shop-head{display:flex;align-items:center;gap:10px}
+.shop-icon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+  font-size:19px;flex-shrink:0;background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(249,115,22,.22));
+  border:1px solid var(--line)}
+.shop-info{flex:1;min-width:0}
+.shop-name{font-size:12.5px;font-weight:800}
+.shop-desc{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.4}
+.shop-buy{background:linear-gradient(135deg,#b45309,#92400e);color:#fff;border:none;
+  border-radius:9px;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums;
+  transition:.15s;font-family:inherit}
+.shop-buy:hover:not(:disabled){filter:brightness(1.2)}
+.shop-buy:disabled{background:rgba(30,41,59,.8);color:var(--muted);cursor:not-allowed}
+.shop-item.bought .shop-buy{background:rgba(34,197,94,.16);color:var(--green);cursor:default;justify-content:center}
+
+.ach{background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:10px;
+  padding:10px;display:flex;gap:10px;align-items:center;transition:.2s}
+.ach.unlocked{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.07)}
+.ach-icon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+  font-size:16px;background:rgba(148,163,184,.1);border:1px solid var(--line);flex-shrink:0}
+.ach.unlocked .ach-icon{background:linear-gradient(135deg,rgba(251,191,36,.32),rgba(34,197,94,.32));
+  border-color:rgba(251,191,36,.45)}
+.ach-info{flex:1;min-width:0}
+.ach-name{font-size:11.5px;font-weight:800}
+.ach-desc{font-size:10px;color:var(--muted);margin-top:1px}
+.ach-reward{font-size:9.5px;font-weight:800;color:var(--gold);margin-top:3px}
+.ach.unlocked .ach-reward{color:var(--green)}
+
+.quest{background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;display:flex;gap:10px;align-items:center;transition:.2s;margin-bottom:8px}
+.quest.done{border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.09)}
+.quest-icon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+  font-size:17px;flex-shrink:0;background:linear-gradient(135deg,rgba(236,72,153,.22),rgba(251,191,36,.22));
+  border:1px solid var(--line)}
+.quest-main{flex:1;min-width:0}
+.quest-text{font-size:12px;font-weight:800}
+.quest-progress{font-size:10px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.quest-bar{height:5px;background:rgba(0,0,0,.45);border-radius:3px;margin-top:5px;overflow:hidden}
+.quest-bar-fill{height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));border-radius:3px;transition:width .3s}
+.quest-reward{font-size:9.5px;color:var(--gold);font-weight:800;padding:3px 8px;border-radius:6px;
+  background:rgba(251,191,36,.14);white-space:nowrap}
+.quest.done .quest-reward{color:var(--green);background:rgba(34,197,94,.16)}
+.quest-claim{background:linear-gradient(135deg,#15803d,#166534);color:#fff;border:none;
+  border-radius:7px;padding:6px 10px;font-size:10px;font-weight:800;cursor:pointer;font-family:inherit;transition:.15s}
+.quest-claim:hover:not(:disabled){filter:brightness(1.15)}
+.quest-claim:disabled{opacity:.4;cursor:not-allowed}
+
+/* ============ NEW: CAMPAIGN ============ */
+.mission{background:linear-gradient(180deg,rgba(20,28,45,.92),rgba(12,17,30,.92));
+  border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:8px;transition:.2s}
+.mission.active{border-color:rgba(236,72,153,.5);background:rgba(236,72,153,.07)}
+.mission.done{opacity:.55}
+.mission.locked{opacity:.35}
+.mission-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.mission-num{font-size:9px;font-weight:900;color:var(--pink);letter-spacing:1px}
+.mission-title{font-size:13px;font-weight:800}
+.mission-story{font-size:11px;color:#cbd5e1;line-height:1.5;margin:6px 0;font-style:italic}
+.mission-obj{font-size:10.5px;color:var(--muted);margin:6px 0}
+.mission-obj b{color:var(--text)}
+.mission-reward{font-size:10px;color:var(--gold);font-weight:800}
+
+/* ============ NEW: SKILLS ============ */
+.skill-branches{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:760px){.skill-branches{grid-template-columns:1fr}}
+.branch{background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:12px;padding:10px}
+.branch.miner{border-color:rgba(251,191,36,.35)}
+.branch.trader{border-color:rgba(34,197,94,.35)}
+.branch.engineer{border-color:rgba(59,130,246,.35)}
+.branch h3{font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;margin:0 0 8px;text-align:center}
+.branch.miner h3{color:var(--gold)}
+.branch.trader h3{color:var(--green)}
+.branch.engineer h3{color:var(--blue)}
+.skill{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:9px;
+  padding:8px;margin-bottom:6px;transition:.15s;position:relative}
+.skill.unlocked{border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.09)}
+.skill.locked{opacity:.55}
+.skill-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.skill-name{font-size:11px;font-weight:800}
+.skill-cost{font-size:9px;color:var(--cyan);font-weight:800}
+.skill-desc{font-size:9.5px;color:var(--muted);line-height:1.35}
+.skill-btn{width:100%;margin-top:6px;background:linear-gradient(135deg,#0e7490,#7c3aed);
+  color:#fff;border:none;border-radius:6px;padding:5px;font-size:9.5px;font-weight:800;
+  cursor:pointer;font-family:inherit;transition:.15s}
+.skill-btn:hover:not(:disabled){filter:brightness(1.15)}
+.skill-btn:disabled{background:rgba(30,41,59,.8);color:var(--muted);cursor:not-allowed}
+.skill.unlocked .skill-btn{background:rgba(34,197,94,.22);color:var(--green);cursor:default}
+.skill-points{background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(167,139,250,.18));
+  border:1px solid rgba(34,211,238,.4);border-radius:10px;padding:10px 12px;margin-bottom:10px;
+  display:flex;justify-content:space-between;align-items:center}
+.skill-points .v{font-size:22px;font-weight:900;color:var(--cyan)}
+.skill-points .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+
+/* ============ NEW: FARM ============ */
+.rig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.rig{background:linear-gradient(180deg,rgba(20,28,45,.92),rgba(12,17,30,.92));
+  border:1px solid var(--line);border-radius:11px;padding:10px;transition:.15s}
+.rig.empty{border-style:dashed;opacity:.7}
+.rig.buyable{border-color:rgba(251,191,36,.4)}
+.rig-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rig-icon{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;
+  font-size:15px;background:linear-gradient(135deg,rgba(59,130,246,.22),rgba(34,211,238,.22));
+  border:1px solid var(--line)}
+.rig-info{flex:1;min-width:0}
+.rig-name{font-size:11.5px;font-weight:800}
+.rig-stat{font-size:9.5px;color:var(--muted);margin-top:1px}
+.rig-actions{display:flex;gap:4px;margin-top:7px}
+.rig-btn{flex:1;background:rgba(30,41,59,.8);color:var(--text);border:1px solid var(--line);
+  border-radius:6px;padding:5px;font-size:9px;font-weight:800;cursor:pointer;font-family:inherit;transition:.15s}
+.rig-btn:hover:not(:disabled){background:rgba(51,65,85,.92)}
+.rig-btn:disabled{opacity:.4;cursor:not-allowed}
+.rig-btn.buy{background:linear-gradient(135deg,#b45309,#92400e);border:none}
+.rig-btn.up{background:linear-gradient(135deg,#0e7490,#155e75);border:none}
+.rig-coin{background:rgba(4,8,16,.9);border:1px solid var(--line);color:var(--text);
+  border-radius:6px;padding:4px;font-size:10px;font-weight:700;font-family:inherit;width:100%;margin-top:5px;cursor:pointer}
+
+/* ============ NEW: CARDS ============ */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.card{aspect-ratio:3/4;border-radius:11px;border:1px solid var(--line);padding:10px;
+  display:flex;flex-direction:column;justify-content:space-between;transition:.15s;
+  position:relative;overflow:hidden;background:rgba(10,14,26,.85);cursor:pointer}
+.card:hover{transform:translateY(-3px)}
+.card.not-owned{opacity:.35;filter:grayscale(.85)}
+.card.not-owned::after{content:"🔒";position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);font-size:28px;filter:none}
+.card.owned{box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.card.common{border-color:rgba(148,163,184,.5)}
+.card.rare{border-color:rgba(34,211,238,.6);box-shadow:0 0 15px rgba(34,211,238,.2)}
+.card.epic{border-color:rgba(167,139,250,.7);box-shadow:0 0 18px rgba(167,139,250,.3)}
+.card.fire{background:linear-gradient(180deg,rgba(120,30,10,.9),rgba(40,10,5,.9))}
+.card.water{background:linear-gradient(180deg,rgba(10,50,120,.9),rgba(5,20,40,.9))}
+.card.earth{background:linear-gradient(180deg,rgba(60,80,20,.9),rgba(20,30,10,.9))}
+.card.air{background:linear-gradient(180deg,rgba(60,30,110,.9),rgba(20,10,40,.9))}
+.card-sym{font-size:28px;text-align:center;filter:drop-shadow(0 0 8px currentColor)}
+.card-name{font-size:11px;font-weight:800;text-align:center;margin-top:4px}
+.card-rarity{font-size:8px;text-align:center;font-weight:900;letter-spacing:1px;
+  text-transform:uppercase;opacity:.7;margin-top:2px}
+.card-count{position:absolute;top:6px;right:8px;background:rgba(0,0,0,.75);
+  border-radius:10px;padding:1px 6px;font-size:9px;font-weight:900;color:var(--gold)}
+
+/* ============ NEW: PVP ============ */
+.pvp-arena{display:grid;gap:10px}
+.pvp-opponents{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.pvp-opp{background:linear-gradient(180deg,rgba(20,28,45,.92),rgba(12,17,30,.92));
+  border:1px solid var(--line);border-radius:11px;padding:11px;transition:.15s;cursor:pointer}
+.pvp-opp:hover{border-color:rgba(239,68,68,.45);transform:translateY(-2px)}
+.pvp-opp.busy{opacity:.4;pointer-events:none}
+.pvp-opp-icon{font-size:28px;text-align:center;filter:drop-shadow(0 0 8px rgba(255,255,255,.25))}
+.pvp-opp-name{font-size:12px;font-weight:800;text-align:center;margin-top:4px}
+.pvp-opp-hash{font-size:10px;color:var(--muted);text-align:center;margin-top:2px;font-variant-numeric:tabular-nums}
+.pvp-opp-bet{font-size:10px;color:var(--gold);text-align:center;margin-top:3px;font-weight:800}
+.pvp-duel{background:linear-gradient(180deg,rgba(120,20,20,.9),rgba(60,10,10,.95));
+  border:1px solid rgba(239,68,68,.6);border-radius:12px;padding:14px}
+.pvp-duel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pvp-duel-vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:10px}
+.pvp-side{text-align:center}
+.pvp-side-name{font-size:12px;font-weight:900}
+.pvp-side-hash{font-size:22px;font-weight:900;color:var(--cyan);font-variant-numeric:tabular-nums}
+.pvp-vs-badge{background:var(--red);color:#fff;font-weight:900;font-size:10px;
+  padding:3px 8px;border-radius:6px;letter-spacing:1px}
+.pvp-timer{font-size:22px;font-weight:900;color:var(--gold);text-align:center;font-variant-numeric:tabular-nums}
+.pvp-bar{height:8px;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden;margin-top:8px;display:flex}
+.pvp-bar-me{background:linear-gradient(90deg,#22c55e,#16a34a);transition:width .2s;height:100%}
+.pvp-bar-enemy{background:linear-gradient(90deg,#ef4444,#b91c1c);transition:width .2s;height:100%}
+.pvp-close{margin-top:10px;width:100%;padding:8px;background:rgba(239,68,68,.2);color:#fca5a5;
+  border:1px solid rgba(239,68,68,.4);border-radius:8px;font-weight:800;cursor:pointer;font-family:inherit}
+
+/* ============ NEW: NPCs ============ */
+.npc-card{background:linear-gradient(180deg,rgba(20,28,45,.92),rgba(12,17,30,.92));
+  border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:8px;transition:.15s}
+.npc-card:hover{border-color:var(--line2)}
+.npc-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.npc-avatar{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;
+  font-size:22px;background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(236,72,153,.22));
+  border:1px solid var(--line);flex-shrink:0}
+.npc-info{flex:1;min-width:0}
+.npc-name{font-size:13px;font-weight:800}
+.npc-role{font-size:10px;color:var(--muted);margin-top:1px}
+.npc-trust{display:flex;gap:2px;margin-top:4px}
+.npc-star{font-size:14px;opacity:.25}
+.npc-star.on{opacity:1;filter:drop-shadow(0 0 3px var(--gold))}
+.npc-quest{font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4}
+.npc-btn{background:linear-gradient(135deg,#15803d,#166534);color:#fff;border:none;
+  border-radius:7px;padding:7px 12px;font-size:10.5px;font-weight:800;cursor:pointer;
+  font-family:inherit;transition:.15s;width:100%}
+.npc-btn:hover:not(:disabled){filter:brightness(1.15)}
+.npc-btn:disabled{opacity:.4;cursor:not-allowed;background:rgba(30,41,59,.8)}
+
+/* ============ NEW: MEGA-BOSS ============ */
+.mega-hint{background:linear-gradient(135deg,rgba(236,72,153,.18),rgba(167,139,250,.18));
+  border:1px solid rgba(236,72,153,.4);border-radius:10px;padding:10px;margin-bottom:10px;
+  font-size:11px;line-height:1.5}
+.mega-hint b{color:var(--pink)}
+
+/* ============ NEW: DAILY ============ */
+.daily-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0}
+.daily-day{background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:9px;
+  padding:9px 4px;text-align:center;transition:.15s;position:relative}
+.daily-day.claimed{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.5)}
+.daily-day.today{border-color:rgba(251,191,36,.7);box-shadow:0 0 20px rgba(251,191,36,.3);
+  animation:pulseSoft 1.5s ease-in-out infinite}
+.daily-day-num{font-size:9px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.daily-day-icon{font-size:22px;margin:4px 0}
+.daily-day-reward{font-size:9px;font-weight:800;color:var(--gold)}
+.daily-day.claimed .daily-day-reward{color:var(--green)}
+.daily-streak{background:linear-gradient(135deg,rgba(251,191,36,.18),rgba(236,72,153,.18));
+  border:1px solid rgba(251,191,36,.4);border-radius:10px;padding:10px;text-align:center;margin-top:10px}
+.daily-streak .num{font-size:22px;font-weight:900;color:var(--gold)}
+.daily-streak .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:800}
+
+/* ============ MODALS ============ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);
+  z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s}
+.modal-overlay.show{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:linear-gradient(180deg,#111827,#0a0e1a);border:1px solid var(--line2);
+  border-radius:18px;max-width:520px;width:100%;padding:20px;
+  box-shadow:0 30px 80px rgba(0,0,0,.85);animation:modalIn .3s cubic-bezier(.34,1.56,.64,1);
+  max-height:85vh;overflow-y:auto}
+.modal::-webkit-scrollbar{width:5px}
+.modal::-webkit-scrollbar-thumb{background:rgba(148,163,184,.2);border-radius:3px}
+@keyframes modalIn{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.modal-icon{font-size:36px;filter:drop-shadow(0 0 12px currentColor)}
+.modal-title{font-size:18px;font-weight:900}
+.modal-timer{font-size:11px;color:var(--gold);font-weight:800;margin-bottom:8px}
+.modal-timer-bar{height:4px;background:rgba(0,0,0,.55);border-radius:2px;overflow:hidden;margin-bottom:14px}
+.modal-timer-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--red));
+  border-radius:2px;transition:width .1s linear}
+.modal-desc{font-size:13px;color:#cbd5e1;line-height:1.55;margin-bottom:14px}
+.modal-choices{display:grid;gap:7px}
+.choice-btn{background:rgba(30,41,59,.8);border:1px solid var(--line2);color:var(--text);
+  border-radius:10px;padding:11px 13px;font-size:13px;font-weight:700;cursor:pointer;
+  text-align:left;transition:.15s;font-family:inherit}
+.choice-btn:hover{background:rgba(51,65,85,.95);border-color:var(--cyan)}
+.choice-btn .choice-sub{font-size:10.5px;color:var(--muted);font-weight:500;margin-top:2px}
+.loot-open{text-align:center}
+.loot-open .big-icon{font-size:72px;margin:15px 0;
+  animation:lootSpin 1s cubic-bezier(.34,1.56,.64,1);filter:drop-shadow(0 0 20px currentColor)}
+@keyframes lootSpin{0%{transform:scale(0) rotate(-180deg)}100%{transform:scale(1) rotate(0)}}
+.loot-open .reward{font-size:22px;font-weight:900;margin-bottom:8px;color:var(--gold)}
+.loot-open .reward-desc{font-size:13px;color:var(--muted);margin-bottom:16px}
+.loot-open .rarity{font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+
+/* BOTTOM RIGHT BUTTONS */
+.floating{position:fixed;bottom:14px;right:14px;display:flex;flex-direction:column;gap:8px;z-index:100}
+.fbtn{width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);
+  color:var(--muted);cursor:pointer;display:grid;place-items:center;font-size:16px;transition:.15s;
+  backdrop-filter:blur(8px)}
+.fbtn:hover{color:var(--text);border-color:var(--line2);transform:scale(1.08)}
+
+/* TOAST */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);
+  background:linear-gradient(135deg,rgba(34,211,238,.95),rgba(167,139,250,.95));
+  color:#0a0e1a;padding:10px 20px;border-radius:12px;font-weight:900;font-size:13px;
+  z-index:2000;box-shadow:0 8px 30px rgba(34,211,238,.4);transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+  pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* WEATHER OVERLAY */
+.weather-bg{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;transition:opacity 1s}
+
+.log{height:105px;overflow-y:auto;margin-top:12px;background:rgba(4,8,16,.75);
+  border:1px solid var(--line);border-radius:10px;padding:8px;
+  font-family:ui-monospace,monospace;font-size:10.5px;line-height:1.65}
+.log::-webkit-scrollbar{width:5px}
+.log::-webkit-scrollbar-thumb{background:rgba(148,163,184,.2);border-radius:3px}
+.log-item{padding:1px 3px;border-radius:3px;animation:feedIn .2s}
+.log-item.info{color:var(--cyan)}
+.log-item.good{color:#86efac}
+.log-item.bad{color:#fca5a5}
+.log-item.warn{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">
+    <div class="brand-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0a0e1a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+      </svg>
+    </div>
+    <div><h1>HashLab <span>Ultra</span></h1><p>14 механик · Боссы · PvP · Ферма · Карты · NPC</p></div>
+  </div>
+  <div class="hstats" id="hstats"></div>
+</header>
+
+<main class="grid">
+  <section class="panel">
+    <h2>Кулер <span class="tag" id="coolerTag">Idle</span></h2>
+    <div class="cooler-stage" id="coolerStage">
+      <svg class="cooler-svg" viewBox="-100 -100 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="bgGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#0e1728"/><stop offset="80%" stop-color="#04070e"/>
+          </radialGradient>
+          <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#b8c4d4"/><stop offset="45%" stop-color="#5a6b82"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </linearGradient>
+          <radialGradient id="hubGrad" cx="35%" cy="30%" r="80%">
+            <stop offset="0%" stop-color="#f1f5f9"/><stop offset="45%" stop-color="#a1aebd"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </radialGradient>
+          <radialGradient id="ringGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="60%" stop-color="rgba(34,211,238,0)"/>
+            <stop offset="92%" stop-color="rgba(34,211,238,.7)"/>
+            <stop offset="100%" stop-color="rgba(34,211,238,0)"/>
+          </radialGradient>
+          <filter id="shadow">
+            <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000" flood-opacity=".65"/>
+          </filter>
+          <filter id="innerGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3"/>
+          </filter>
+          <path id="bladePath" d="M 11 0 C 28 -32 62 -38 87 -23 C 94 -17 95 -3 89 9 C 62 22 28 16 11 0 Z"/>
+        </defs>
+        <circle cx="0" cy="0" r="97" fill="url(#bgGlow)" stroke="rgba(148,163,184,.16)" stroke-width="1"/>
+        <g stroke="rgba(148,163,184,.2)" stroke-width="1.2">
+          <line x1="-88" y1="-88" x2="-88" y2="-72"/><line x1="-75" y1="-93" x2="-75" y2="-75"/>
+          <line x1="-62" y1="-96" x2="-62" y2="-78"/><line x1="-49" y1="-97" x2="-49" y2="-80"/>
+          <line x1="-36" y1="-97" x2="-36" y2="-81"/><line x1="-23" y1="-98" x2="-23" y2="-82"/>
+          <line x1="-10" y1="-98" x2="-10" y2="-82"/><line x1="10" y1="-98" x2="10" y2="-82"/>
+          <line x1="23" y1="-98" x2="23" y2="-82"/><line x1="36" y1="-97" x2="36" y2="-81"/>
+          <line x1="49" y1="-97" x2="49" y2="-80"/><line x1="62" y1="-96" x2="62" y2="-78"/>
+          <line x1="75" y1="-93" x2="75" y2="-75"/><line x1="88" y1="-88" x2="88" y2="-72"/>
+          <line x1="-88" y1="88" x2="-88" y2="72"/><line x1="-75" y1="93" x2="-75" y2="75"/>
+          <line x1="-62" y1="96" x2="-62" y2="78"/><line x1="-49" y1="97" x2="-49" y2="80"/>
+          <line x1="-36" y1="97" x2="-36" y2="81"/><line x1="-23" y1="98" x2="-23" y2="82"/>
+          <line x1="-10" y1="98" x2="-10" y2="82"/><line x1="10" y1="98" x2="10" y2="82"/>
+          <line x1="23" y1="98" x2="23" y2="82"/><line x1="36" y1="97" x2="36" y2="81"/>
+          <line x1="49" y1="97" x2="49" y2="80"/><line x1="62" y1="96" x2="62" y2="78"/>
+          <line x1="75" y1="93" x2="75" y2="75"/><line x1="88" y1="88" x2="88" y2="72"/>
+        </g>
+        <circle cx="0" cy="0" r="80" fill="none" stroke="url(#ringGlow)" stroke-width="13"/>
+        <circle cx="0" cy="0" r="76" fill="#04070e" stroke="rgba(148,163,184,.3)" stroke-width="1.5"/>
+        <g class="blades-group" id="bladesGroup" fill="url(#bladeGrad)" filter="url(#shadow)">
+          <use href="#bladePath" transform="rotate(0)"/><use href="#bladePath" transform="rotate(51.43)"/>
+          <use href="#bladePath" transform="rotate(102.86)"/><use href="#bladePath" transform="rotate(154.29)"/>
+          <use href="#bladePath" transform="rotate(205.71)"/><use href="#bladePath" transform="rotate(257.14)"/>
+          <use href="#bladePath" transform="rotate(308.57)"/>
+        </g>
+        <g fill="none" stroke="rgba(148,163,184,.14)" stroke-width=".7">
+          <circle cx="0" cy="0" r="76"/><circle cx="0" cy="0" r="62"/>
+          <circle cx="0" cy="0" r="48"/><circle cx="0" cy="0" r="34"/><circle cx="0" cy="0" r="20"/>
+        </g>
+        <circle cx="0" cy="0" r="22" fill="url(#hubGrad)" stroke="rgba(15,23,42,.85)" stroke-width="2"/>
+        <circle cx="0" cy="0" r="15" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+        <circle cx="0" cy="0" r="6" fill="#04070e" stroke="rgba(148,163,184,.5)" stroke-width="1"/>
+      </svg>
+      <div class="combo-badge" id="comboBadge">x1</div>
+      <div class="overheat-badge" id="overheatBadge">⚠ ПЕРЕГРЕВ</div>
+      <div class="boss-overlay" id="bossOverlay">
+        <div class="boss-head">
+          <div class="boss-name"><span id="bossEmoji">👹</span><span id="bossName">Босс</span></div>
+          <div class="boss-timer" id="bossTimer">15.0s</div>
+        </div>
+        <div class="boss-hp-track">
+          <div class="boss-hp-fill" id="bossHpFill"></div>
+          <div class="boss-hp-text" id="bossHpText">0/0</div>
+        </div>
+        <div class="boss-hint" id="bossHint">ТАПАЙ КУЛЕР</div>
+      </div>
+      <div class="mega-boss-overlay" id="megaBossOverlay">
+        <div class="boss-head">
+          <div class="boss-name mega-boss-name"><span>💀</span><span>МЕГА-БОСС</span></div>
+          <div class="boss-timer" id="megaBossTimer">60s</div>
+        </div>
+        <div class="boss-hp-track">
+          <div class="boss-hp-fill" id="megaBossHpFill" style="background:linear-gradient(90deg,#ec4899,#f97316)"></div>
+          <div class="boss-hp-text" id="megaBossHpText">0/0</div>
+        </div>
+        <div class="boss-hint" id="megaBossHint">Мой урон: 0 · Боты: 0</div>
+      </div>
+    </div>
+    <div class="gauges">
+      <div class="gauge"><div class="gauge-label"><span>Ускорение</span><b id="boostVal">0%</b></div><div class="gauge-track"><div class="gauge-fill" id="boostBar"></div></div></div>
+      <div class="gauge" id="heatGauge"><div class="gauge-label"><span>Температура</span><b id="heatVal">0%</b></div><div class="gauge-track"><div class="gauge-fill heat" id="heatBar"></div></div></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-cell"><div class="k">Хеш/сек</div><div class="v" id="sRate">0.0</div></div>
+      <div class="stat-cell"><div class="k">Шанс</div><div class="v" id="sChance">0%</div></div>
+      <div class="stat-cell"><div class="k">Награда</div><div class="v" id="sReward">0</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Майнинг <span class="tag" id="mineTag">TAPCOIN</span></h2>
+    <div class="coin-selector" id="coinSelector"></div>
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <section class="panel market-panel">
+    <h2>Рынок <span class="tag" id="marketTag">TAP</span></h2>
+    <div class="price-row"><div class="price-big" id="priceBig">1.00</div><div class="price-change up" id="priceChange">+0.00%</div></div>
+    <canvas id="chart"></canvas>
+    <div class="holdings">
+      <div class="hcell"><div class="k">Монет</div><div class="v" id="hHoldings">0</div></div>
+      <div class="hcell"><div class="k">Средняя</div><div class="v" id="hAvg">—</div></div>
+      <div class="hcell"><div class="k">PnL</div><div class="v" id="hPnl">0</div></div>
+    </div>
+    <div class="trade">
+      <input id="qty" type="number" value="1" min="0.0001" step="0.01" placeholder="Количество"/>
+      <button class="mini" data-pct="25">25%</button><button class="mini" data-pct="50">50%</button>
+      <button class="mini" data-pct="75">75%</button><button class="mini" data-pct="100">MAX</button>
+      <button class="buy" id="buyBtn">Купить</button><button class="buy" id="buyMaxBtn">Buy MAX</button>
+      <button class="sell" id="sellBtn">Продать</button><button class="sell" id="sellAllBtn">Sell All</button>
+    </div>
+    <div class="prediction" id="predictionPanel"></div>
+  </section>
+</main>
+
+<section class="panel tabs-panel">
+  <div class="tab-bar" id="tabBar">
+    <button class="tab-btn active" data-tab="upgrades">⚙️ Улучшения</button>
+    <button class="tab-btn" data-tab="skills">🌳 Навыки</button>
+    <button class="tab-btn" data-tab="shop">🛒 Магазин</button>
+    <button class="tab-btn" data-tab="exchange">🔄 Биржа</button>
+    <button class="tab-btn" data-tab="quests">📜 Задания</button>
+    <button class="tab-btn" data-tab="collections">📦 Коллекции</button>
+    <button class="tab-btn" data-tab="pvp">⚔️ PvP</button>
+    <button class="tab-btn" data-tab="prestige">🌟 Престиж</button>
+  </div>
+
+  <div class="tab-content active" id="tab-upgrades">
+    <div class="upg-grid" id="upgradeList"></div>
+    <h2 style="margin-top:16px">Ферма (риги) <span class="tag" id="farmTag">0/6</span></h2>
+    <div class="rig-grid" id="rigGrid"></div>
+  </div>
+
+  <div class="tab-content" id="tab-skills">
+    <div class="skill-points">
+      <div><div class="lbl">Уровень</div><div style="font-size:18px;font-weight:900;color:var(--cyan)" id="skLevel">1</div></div>
+      <div style="flex:1;padding:0 12px">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px" id="skXP">0 / 100 XP</div>
+        <div style="height:5px;background:rgba(0,0,0,.5);border-radius:3px;overflow:hidden">
+          <div id="skXPBar" style="height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .3s"></div>
+        </div>
+      </div>
+      <div style="text-align:right"><div class="lbl">Очки</div><div class="v" id="skPoints">0</div></div>
+    </div>
+    <div class="skill-branches" id="skillBranches"></div>
+  </div>
+
+  <div class="tab-content" id="tab-shop"><div class="shop-grid" id="shopList"></div></div>
+
+  <div class="tab-content" id="tab-exchange">
+    <div style="max-width:520px">
+      <div class="ex-row" style="display:grid;grid-template-columns:1fr auto;gap:7px;background:rgba(10,14,26,.85);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:7px">
+        <input type="number" id="exAmount" value="10" min="0" step="0.01" style="background:transparent;border:none;color:var(--text);font-size:14px;font-weight:800;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;width:100%"/>
+        <select id="exFrom" style="background:rgba(30,41,59,.9);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit"></select>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:5px 2px"><span>Получите</span><b id="exPreview" style="color:var(--text)">0</b></div>
+      <div class="ex-row" style="display:grid;grid-template-columns:1fr auto;gap:7px;background:rgba(10,14,26,.85);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:7px">
+        <input type="text" id="exOut" readonly style="background:transparent;border:none;color:var(--text);font-size:14px;font-weight:800;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;width:100%"/>
+        <select id="exTo" style="background:rgba(30,41,59,.9);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit"></select>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:3px 2px;margin-bottom:8px"><span>Комиссия <span style="color:var(--orange)" id="exFee">2%</span></span><span>Курс: <b id="exRate" style="color:var(--text)">—</b></span></div>
+      <button id="exBtn" style="width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#0e7490,#7c3aed);color:#fff;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit;transition:.15s">Обменять</button>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-quests">
+    <div class="subtabs" id="questSubtabs">
+      <button class="subtab active" data-sub="daily-quests">📜 Квесты</button>
+      <button class="subtab" data-sub="campaign">📖 Кампания</button>
+      <button class="subtab" data-sub="npcs">🤝 NPC</button>
+    </div>
+    <div class="subtab-content active" id="sub-daily-quests"><div id="questList"></div></div>
+    <div class="subtab-content" id="sub-campaign"><div id="campaignList"></div></div>
+    <div class="subtab-content" id="sub-npcs"><div id="npcList"></div></div>
+  </div>
+
+  <div class="tab-content" id="tab-collections">
+    <div class="subtabs" id="collSubtabs">
+      <button class="subtab active" data-sub="lootboxes">📦 Лутбоксы</button>
+      <button class="subtab" data-sub="cards">🎴 Карты</button>
+      <button class="subtab" data-sub="achievements">🏆 Достижения</button>
+      <button class="subtab" data-sub="titles">🏅 Титулы</button>
+    </div>
+    <div class="subtab-content active" id="sub-lootboxes">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:9px">Дропают с боссов, событий, квестов.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px" id="lootGrid"></div>
+    </div>
+    <div class="subtab-content" id="sub-cards">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:11px;color:var(--muted)">Каждая карта даёт бонус. Дубликаты → пыль.</div>
+        <div style="font-size:11px"><b style="color:var(--gold)" id="dustCount">0</b> пыли</div>
+      </div>
+      <div class="card-grid" id="cardGrid"></div>
+      <div style="margin-top:14px;background:rgba(10,14,26,.85);border:1px solid var(--line);border-radius:10px;padding:12px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Крафт случайной карты — 50 пыли</div>
+        <button class="choice-btn" style="text-align:center;width:100%" id="craftBtn">🎲 Крафт (50 пыли)</button>
+      </div>
+    </div>
+    <div class="subtab-content" id="sub-achievements"><div class="ach-grid" id="achList"></div></div>
+    <div class="subtab-content" id="sub-titles">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Титулы получаешь за достижения. Один активный отображается в профиле.</div>
+      <div id="titleList"></div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-pvp">
+    <div class="pvp-arena" id="pvpArena"></div>
+  </div>
+
+  <div class="tab-content" id="tab-prestige"><div id="prestigePanel"></div></div>
+
+  <div class="log" id="log"></div>
+</section>
+</div>
+
+<div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalContent"></div></div>
+<div class="toast" id="toast"></div>
+<div class="floating">
+  <button class="fbtn" id="dailyBtn" title="Ежедневная награда">🎁</button>
+  <button class="fbtn" id="profileBtn" title="Профиль">👤</button>
+  <button class="fbtn" id="musicBtn" title="Музыка">🔇</button>
+</div>
+
+<script>
+/* ================================================================
+   UTILS
+================================================================ */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const fmt = (n,d=1) => {
+  if (n === null || n === undefined || isNaN(n)) return "0";
+  if (Math.abs(n) < 0.01 && n !== 0) return n.toExponential(2);
+  return Number(n).toLocaleString("ru-RU",{maximumFractionDigits:d});
+};
+const nowTs = () => new Date().toTimeString().slice(0,8);
+const today = () => new Date().toISOString().slice(0,10);
+const randHex = (l=40) => { const c="0123456789abcdef"; let s=""; for(let i=0;i<l;i++) s+=c[(Math.random()*16)|0]; return s; };
+const rnd = (a,b) => a + Math.random()*(b-a);
+const pick = arr => arr[(Math.random()*arr.length)|0];
+const RARITY_ORDER = ["common","rare","epic","legendary"];
+
+/* ================================================================
+   AUDIO
+================================================================ */
+let audioCtx=null, muted=true, musicOn=false, musicNodes=null;
+function ensureAudio(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } }
+function blip(f=620,d=.05,v=.04,t="sine"){
+  if(muted) return; ensureAudio(); if(!audioCtx) return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=t; o.frequency.value=f;
+  g.gain.setValueAtTime(v,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+d);
+  o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+d);
+}
+function chime(f=880,d=.15,v=.04){
+  if(muted) return; ensureAudio(); if(!audioCtx) return;
+  const t=audioCtx.currentTime;
+  [1,1.5,2].forEach((m,i)=>{
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type="sine"; o.frequency.value=f*m;
+    g.gain.setValueAtTime(v/(i+1),t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+d);
+  });
+}
+function startMusic(){
+  ensureAudio(); if(!audioCtx) return;
+  stopMusic();
+  const master = audioCtx.createGain(); master.gain.value = 0.025;
+  const filter = audioCtx.createBiquadFilter(); filter.type="lowpass"; filter.frequency.value=700;
+  master.connect(filter).connect(audioCtx.destination);
+  const freqs = [110, 165, 220, 275];
+  const oscs = freqs.map(f => {
+    const o = audioCtx.createOscillator(); o.type="sine"; o.frequency.value=f;
+    const g = audioCtx.createGain(); g.gain.value = 0.25;
+    const lfo = audioCtx.createOscillator(); lfo.frequency.value = 0.07 + Math.random()*0.1;
+    const lfoG = audioCtx.createGain(); lfoG.gain.value = 0.15;
+    lfo.connect(lfoG).connect(g.gain);
+    o.connect(g).connect(master); o.start(); lfo.start();
+    return { o, lfo };
+  });
+  musicNodes = { oscs, master };
+}
+function stopMusic(){
+  if(!musicNodes) return;
+  try { musicNodes.oscs.forEach(({o,lfo})=>{ o.stop(); lfo.stop(); }); musicNodes.master.disconnect(); } catch(e){}
+  musicNodes = null;
+}
+
+/* ================================================================
+   CONFIG
+================================================================ */
+const COINS = {
+  TAP:{name:"TAPCOIN",sym:"⚡",color:"#22d3ee",basePrice:1,baseChance:.20,baseReward:5,unlockAt:0,heatMult:1},
+  DGC:{name:"DOGECOIN",sym:"🐕",color:"#fbbf24",basePrice:5,baseChance:.10,baseReward:8,unlockAt:200,heatMult:1.25},
+  ETX:{name:"ETHERX",sym:"💎",color:"#a78bfa",basePrice:20,baseChance:.05,baseReward:5,unlockAt:3000,heatMult:1.55},
+  BTX:{name:"BITCOINX",sym:"🪙",color:"#f97316",basePrice:100,baseChance:.02,baseReward:5,unlockAt:30000,heatMult:2}
+};
+const COIN_KEYS = Object.keys(COINS);
+const SAVE_KEY = "hashlab_ultra_v1";
+
+const SHOP_ITEMS = [
+  {id:"turboCooler",name:"Турбо-кулер",icon:"❄️",desc:"Нагрев от тапов -30%",cost:{TAP:150},effect:()=>{G.flags.turboCooler=true}},
+  {id:"overclock",name:"Оверклок-кит",icon:"⚡",desc:"ASIC +3 уровня",cost:{TAP:500},effect:()=>{G.upgrades.asic.level+=3}},
+  {id:"luckyCoin",name:"Монета удачи",icon:"🍀",desc:"+3% к шансу успеха",cost:{DGC:30},effect:()=>{G.flags.luckyCoin=true}},
+  {id:"diamondHands",name:"Алмазные руки",icon:"💎",desc:"Комиссия биржи -50%",cost:{DGC:80},effect:()=>{G.flags.diamondHands=true; G.exchangeFee*=.5}},
+  {id:"quantumRig",name:"Квантовый риг",icon:"🛸",desc:"+10 хеша/сек",cost:{ETX:15},effect:()=>{G.flags.quantumRig=true}},
+  {id:"timeDilation",name:"Искажение времени",icon:"⏱️",desc:"+25% к награде",cost:{ETX:30},effect:()=>{G.flags.timeDilation=true}},
+  {id:"goldenTap",name:"Золотой тап",icon:"🥇",desc:"Сила тапа x2",cost:{ETX:60},effect:()=>{G.flags.goldenTap=true}},
+  {id:"neuralLink",name:"Нейро-линк",icon:"🧠",desc:"Авто-тап включён",cost:{BTX:5},effect:()=>{G.flags.neuralLink=true}},
+  {id:"fortune",name:"Фортуна",icon:"🍀",desc:"+50% к награде",cost:{BTX:15},effect:()=>{G.flags.fortune=true}},
+  {id:"legendaryRig",name:"Легендарный риг",icon:"👑",desc:"+50 хеша/сек",cost:{BTX:40},effect:()=>{G.flags.legendaryRig=true}}
+];
+
+const ACHS = [
+  {id:"first_success",icon:"🎯",name:"Первый успех",desc:"1 удачный хеш",cond:()=>G.successHashes>=1,reward:{USD:100},title:"Новичок"},
+  {id:"hash_100",icon:"⛏️",name:"Шахтёр",desc:"100 хешей",cond:()=>G.totalHashes>=100,reward:{TAP:50}},
+  {id:"hash_1000",icon:"🔨",name:"Крепкий орешек",desc:"1000 хешей",cond:()=>G.totalHashes>=1000,reward:{TAP:500},title:"Молотобоец"},
+  {id:"hash_10000",icon:"⚒️",name:"Мастер",desc:"10 000 хешей",cond:()=>G.totalHashes>=10000,reward:{USD:1000},title:"Мастер майнинга"},
+  {id:"hash_100000",icon:"🏔️",name:"Гора",desc:"100 000 хешей",cond:()=>G.totalHashes>=100000,reward:{BTX:1},title:"Гора"},
+  {id:"unlock_dgc",icon:"🐕",name:"Собачья жизнь",desc:"DOGECOIN",cond:()=>G.totalHashes>=200,reward:{USD:300}},
+  {id:"unlock_etx",icon:"💎",name:"Эфирный",desc:"ETHERX",cond:()=>G.totalHashes>=3000,reward:{DGC:25}},
+  {id:"unlock_btx",icon:"🪙",name:"Биткоинер",desc:"BITCOINX",cond:()=>G.totalHashes>=30000,reward:{ETX:15},title:"Кит"},
+  {id:"crit_1",icon:"⚡",name:"Критический",desc:"Первый крит",cond:()=>G.totalCrits>=1,reward:{USD:200}},
+  {id:"crit_10",icon:"🌟",name:"Крит+",desc:"10 критов",cond:()=>G.totalCrits>=10,reward:{DGC:30}},
+  {id:"crit_100",icon:"💥",name:"Крит-легенда",desc:"100 критов",cond:()=>G.totalCrits>=100,reward:{ETX:10},title:"Критомант"},
+  {id:"trade_1",icon:"💱",name:"Трейдер",desc:"1 сделка",cond:()=>G.totalTrades>=1,reward:{USD:150}},
+  {id:"trade_25",icon:"📈",name:"Уолл-стрит",desc:"25 сделок",cond:()=>G.totalTrades>=25,reward:{ETX:5},title:"Бык"},
+  {id:"trade_100",icon:"📉",name:"Медведь",desc:"100 сделок",cond:()=>G.totalTrades>=100,reward:{BTX:1},title:"Медведь"},
+  {id:"shop_5",icon:"🛒",name:"Покупатель",desc:"5 товаров",cond:()=>Object.keys(G.shopBought).length>=5,reward:{USD:500}},
+  {id:"all_coins",icon:"🏆",name:"Коллекционер",desc:"Все 4 валюты",cond:()=>COIN_KEYS.every(k=>G.coins[k]>0),reward:{BTX:1}},
+  {id:"boss_1",icon:"👹",name:"Охотник",desc:"1 босс",cond:()=>G.bossKills>=1,reward:{USD:300}},
+  {id:"boss_10",icon:"⚔️",name:"Убийца",desc:"10 боссов",cond:()=>G.bossKills>=10,reward:{DGC:50},title:"Охотник за боссами"},
+  {id:"boss_100",icon:"🗡️",name:"Легенда",desc:"100 боссов",cond:()=>G.bossKills>=100,reward:{BTX:5},title:"Легенда"},
+  {id:"golden_5",icon:"🪙",name:"Золотце",desc:"5 золотых тапов",cond:()=>G.goldenTaps>=5,reward:{ETX:3}},
+  {id:"golden_50",icon:"✨",name:"Золотая лихорадка",desc:"50 золотых тапов",cond:()=>G.goldenTaps>=50,reward:{BTX:2},title:"Золотоискатель"},
+  {id:"prestige_1",icon:"🌟",name:"Реинкарнация",desc:"Первый престиж",cond:()=>G.prestige.level>=1,reward:{USD:1000},title:"Бессмертный"},
+  {id:"prestige_5",icon:"💫",name:"Асцендент",desc:"5 престижей",cond:()=>G.prestige.level>=5,reward:{BTX:10},title:"Асцендент"},
+  {id:"pvp_1",icon:"⚔️",name:"Дуэлянт",desc:"Победить в PvP",cond:()=>G.pvpWins>=1,reward:{USD:500},title:"Дуэлянт"},
+  {id:"pvp_10",icon:"🏅",name:"Гладиатор",desc:"10 побед PvP",cond:()=>G.pvpWins>=10,reward:{ETX:15},title:"Гладиатор"},
+  {id:"rig_1",icon:"🏭",name:"Фермер",desc:"Купить первый риг",cond:()=>G.rigs.length>=1,reward:{USD:400}},
+  {id:"rig_6",icon:"🏗️",name:"Ферма",desc:"6 ригов",cond:()=>G.rigs.length>=6,reward:{BTX:3},title:"Фермер"}
+];
+
+const EVENTS = [
+  {id:"hack",icon:"💀",title:"Хакерская атака!",color:"#ef4444",
+    desc:"Пул взломан. Что делать?",
+    choices:[
+      {label:"Заплатить выкуп",sub:"-$100",effect:()=>{G.usd=Math.max(0,G.usd-100);return{log:"-100$",cls:"bad"}}},
+      {label:"Отразить атаку",sub:"60% +200$ / 40% -20% монет",effect:()=>{
+        if(Math.random()<.6){G.usd+=200;return{log:"Отбились +200$",cls:"good"}}
+        for(const k of COIN_KEYS)G.coins[k]*=.8;
+        return{log:"Провал -20% монет",cls:"bad"}}},
+      {label:"Игнорировать",sub:"-15% хешрейт 30с",effect:()=>{G.hashMult=.85;setTimeout(()=>{if(G.hashMult===.85)G.hashMult=1},30000);return{log:"Хешрейт -15%",cls:"warn"}}}
+    ]},
+  {id:"airdrop",icon:"🎁",title:"VIP Airdrop!",color:"#22c55e",
+    desc:"Команда раздаёт токены.",
+    choices:[
+      {label:"Забрать всё",sub:"+150$",effect:()=>{G.usd+=150;return{log:"+150$",cls:"good"}}},
+      {label:"Поделиться",sub:"+50$ и +5% хешрейт",effect:()=>{G.usd+=50;G.hashMult=1.05;setTimeout(()=>{if(G.hashMult===1.05)G.hashMult=1},60000);return{log:"+50$ и буст",cls:"good"}}},
+      {label:"Пожертвовать",sub:"+Rare лутбокс",effect:()=>{giveLootBox("rare");return{log:"Rare лутбокс",cls:"good"}}}
+    ]},
+  {id:"tax",icon:"🏛️",title:"Проверка налоговой",color:"#fbbf24",
+    desc:"Инспектор на пороге.",
+    choices:[
+      {label:"Оплатить",sub:"-$80",effect:()=>{G.usd=Math.max(0,G.usd-80);return{log:"Налог оплачен",cls:"info"}}},
+      {label:"Скрыть доходы",sub:"70% ок / 30% -250$",effect:()=>{if(Math.random()<.7)return{log:"Прокатило",cls:"good"};G.usd=Math.max(0,G.usd-250);return{log:"Штраф -250$",cls:"bad"}}},
+      {label:"Сменить юрисдикцию",sub:"-300$ +5% к наградам",effect:()=>{if(G.usd<300)return{log:"Не хватает $",cls:"bad"};G.usd-=300;G.baseRewardMult*=1.05;return{log:"+5% к наградам навсегда",cls:"good"}}}
+    ]},
+  {id:"neighbor",icon:"🤝",title:"Сосед-майнер",color:"#a78bfa",
+    desc:"Предлагает объединить фермы.",
+    choices:[
+      {label:"Согласиться",sub:"+30% хешрейт 60с / -5% монет",effect:()=>{
+        G.hashMult=1.3;setTimeout(()=>{if(G.hashMult===1.3)G.hashMult=1},60000);
+        for(const k of COIN_KEYS)G.coins[k]*=.95;return{log:"+30% хешрейт",cls:"good"}}},
+      {label:"Отказаться",sub:"Ничего",effect:()=>({log:"Сосед ушёл",cls:"info"})},
+      {label:"Обмануть",sub:"+50% 30с / 20% -100$",effect:()=>{
+        G.hashMult=1.5;setTimeout(()=>{if(G.hashMult===1.5)G.hashMult=1},30000);
+        if(Math.random()<.2){G.usd=Math.max(0,G.usd-100);return{log:"+50% но -100$",cls:"warn"}}
+        return{log:"+50% хешрейт",cls:"good"}}}
+    ]},
+  {id:"vein",icon:"⛏️",title:"Золотая жила!",color:"#fbbf24",
+    desc:"Залежи прямо под фермой.",
+    choices:[
+      {label:"Разработать",sub:"+5 к каждой валюте",effect:()=>{for(const k of COIN_KEYS)G.coins[k]+=5;return{log:"+5 каждой валюты",cls:"good"}}},
+      {label:"Продать права",sub:"+250$",effect:()=>{G.usd+=250;return{log:"+250$",cls:"good"}}},
+      {label:"Сдать геологам",sub:"+Epic лутбокс",effect:()=>{giveLootBox("epic");return{log:"Epic лутбокс",cls:"good"}}}
+    ]},
+  {id:"power",icon:"⚡",title:"Скачок напряжения",color:"#f97316",
+    desc:"Электросеть нестабильна.",
+    choices:[
+      {label:"Оплатить счёт",sub:"-$60",effect:()=>{G.usd=Math.max(0,G.usd-60);return{log:"-60$",cls:"info"}}},
+      {label:"Рискнуть",sub:"50% / -200$",effect:()=>{if(Math.random()<.5)return{log:"Пронесло",cls:"good"};G.usd=Math.max(0,G.usd-200);return{log:"-200$",cls:"bad"}}},
+      {label:"Отключить",sub:"-50% хешрейт 20с",effect:()=>{G.hashMult=.5;setTimeout(()=>{if(G.hashMult===.5)G.hashMult=1},20000);return{log:"Майнинг замедлен",cls:"warn"}}}
+    ]},
+  {id:"listing",icon:"📈",title:"Листинг на бирже!",color:"#22c55e",
+    desc:"Крупная биржа предлагает листинг.",
+    choices:[
+      {label:"Оплатить",sub:"-500$ +10% цена навсегда",effect:()=>{if(G.usd<500)return{log:"Не хватает",cls:"bad"};G.usd-=500;G.priceMult*=1.1;return{log:"+10% цена",cls:"good"}}},
+      {label:"Отказаться",sub:"Ничего",effect:()=>({log:"Отказ",cls:"info"})},
+      {label:"Продать долю",sub:"+300$",effect:()=>{G.usd+=300;return{log:"+300$",cls:"good"}}}
+    ]}
+];
+
+const QUEST_POOL = [
+  {id:"tap100",text:"Сделай 100 тапов",target:100,icon:"👆",getProgress:()=>G.tapCount,reward:{usd:150}},
+  {id:"hash200",text:"Найди 200 хешей",target:200,icon:"⛏️",getProgress:()=>G.successHashes,reward:{usd:200}},
+  {id:"hash500",text:"Найди 500 хешей",target:500,icon:"🔨",getProgress:()=>G.successHashes,reward:{usd:600}},
+  {id:"trade5",text:"Соверши 5 сделок",target:5,icon:"💱",getProgress:()=>G.totalTrades,reward:{usd:300}},
+  {id:"crit5",text:"Сделай 5 критов",target:5,icon:"⚡",getProgress:()=>G.totalCrits,reward:{usd:400}},
+  {id:"boss1",text:"Убей 1 босса",target:1,icon:"👹",getProgress:()=>G.bossKills,reward:{usd:500}},
+  {id:"golden3",text:"Поймай 3 золотых тапа",target:3,icon:"🪙",getProgress:()=>G.goldenTaps,reward:{usd:400}},
+  {id:"upgrade3",text:"Купи 3 улучшения",target:3,icon:"⚙️",getProgress:()=>G.upgradeBuys,reward:{usd:250}},
+  {id:"event3",text:"Обработай 3 события",target:3,icon:"🎲",getProgress:()=>G.eventsHandled,reward:{usd:350}},
+  {id:"predict3",text:"Угадай 3 ставки",target:3,icon:"🎯",getProgress:()=>G.predictionsWon,reward:{usd:600}},
+  {id:"pvp3",text:"Победи в PvP 3 раза",target:3,icon:"⚔️",getProgress:()=>G.pvpWins,reward:{usd:800}},
+  {id:"card3",text:"Собери 3 карты",target:3,icon:"🎴",getProgress:()=>Object.keys(G.cards).filter(k=>G.cards[k]>0).length,reward:{usd:400}}
+];
+
+const PRESTIGE_PERKS = [
+  {id:"p_start",name:"Стартовый капитал",icon:"💰",desc:"Старт с 500$",cost:1,max:1},
+  {id:"p_boost",name:"Вечный буст",icon:"🚀",desc:"+10% ко всем наградам",cost:2,max:5},
+  {id:"p_luck",name:"Абсолютная удача",icon:"🍀",desc:"+2% базовый шанс",cost:3,max:5},
+  {id:"p_auto",name:"Пассивный майнинг",icon:"⚙️",desc:"+5 хеш/сек",cost:2,max:5},
+  {id:"p_loot",name:"Мастер лутбоксов",icon:"📦",desc:"Дропы +1 редкость",cost:5,max:1},
+  {id:"p_event",name:"Мастер событий",icon:"🎲",desc:"События чаще",cost:3,max:1}
+];
+
+/* ============ NEW: BOSS TYPES ============ */
+const BOSS_TYPES = [
+  {id:"normal",name:"Крипто-босс",emoji:"👹",shield:0,regen:0,twin:false,poison:0,hint:"ТАПАЙ КУЛЕР"},
+  {id:"shield",name:"Щитовой",emoji:"🛡️",shield:.3,regen:0,twin:false,poison:0,hint:"Нужны КРИТЫ чтобы пробить щит"},
+  {id:"regen",name:"Регенерирующий",emoji:"🧟",shield:0,regen:.02,twin:false,poison:0,hint:"Восстанавливает HP — бей быстро"},
+  {id:"poison",name:"Ядовитый",emoji:"☠️",shield:0,regen:0,twin:false,poison:.3,hint:"Снижает хешрейт пока жив"},
+  {id:"rich",name:"Богатый",emoji:"💰",shield:0,regen:0,twin:false,poison:0,hint:"Дропает Legendary!"}
+];
+
+/* ============ NEW: WEATHER ============ */
+const WEATHER_TYPES = {
+  clear:{name:"Ясно",icon:"☀️",hashRate:0,heat:0,crit:0,color:"#fbbf24"},
+  rain:{name:"Дождь",icon:"🌧️",hashRate:0,heat:-.15,crit:0,color:"#3b82f6"},
+  storm:{name:"Гроза",icon:"⛈️",hashRate:-.2,heat:0,crit:1,color:"#a78bfa"},
+  magnetic:{name:"Магнитная буря",icon:"⚡",hashRate:-.3,heat:.1,crit:3,color:"#ec4899"},
+  solar:{name:"Солнечная",icon:"🌞",hashRate:.15,heat:.3,crit:0,color:"#f97316"},
+  snow:{name:"Снег",icon:"❄️",hashRate:-.1,heat:-.3,crit:0,color:"#22d3ee"},
+  fog:{name:"Туман",icon:"🌫️",hashRate:0,heat:0,crit:0,color:"#94a3b8",chanceMod:-.05}
+};
+
+/* ============ NEW: CARDS ============ */
+const CARDS = [
+  {id:"fire1",name:"Искра",element:"fire",sym:"🔥",rarity:"common",bonus:"hash",value:2},
+  {id:"fire2",name:"Пламя",element:"fire",sym:"🔥",rarity:"rare",bonus:"hash",value:5},
+  {id:"fire3",name:"Инферно",element:"fire",sym:"🔥",rarity:"epic",bonus:"hash",value:10},
+  {id:"water1",name:"Капля",element:"water",sym:"💧",rarity:"common",bonus:"cool",value:5},
+  {id:"water2",name:"Поток",element:"water",sym:"💧",rarity:"rare",bonus:"cool",value:10},
+  {id:"water3",name:"Океан",element:"water",sym:"💧",rarity:"epic",bonus:"cool",value:20},
+  {id:"earth1",name:"Камень",element:"earth",sym:"🌍",rarity:"common",bonus:"reward",value:3},
+  {id:"earth2",name:"Гора",element:"earth",sym:"🌍",rarity:"rare",bonus:"reward",value:8},
+  {id:"earth3",name:"Континент",element:"earth",sym:"🌍",rarity:"epic",bonus:"reward",value:15},
+  {id:"air1",name:"Ветер",element:"air",sym:"💨",rarity:"common",bonus:"crit",value:1},
+  {id:"air2",name:"Ураган",element:"air",sym:"💨",rarity:"rare",bonus:"crit",value:2},
+  {id:"air3",name:"Шторм",element:"air",sym:"💨",rarity:"epic",bonus:"crit",value:5}
+];
+
+/* ============ NEW: NPCS ============ */
+const NPCS = [
+  {id:"broker",name:"Брокер",icon:"💼",role:"Торговля",quests:[
+    {text:"Соверши 5 сделок",check:()=>G.totalTrades>=5,reward:"-10% к комиссии"},
+    {text:"Соверши 20 сделок",check:()=>G.totalTrades>=20,reward:"-20% к комиссии"},
+    {text:"Соверши 50 сделок",check:()=>G.totalTrades>=50,reward:"-30% к комиссии"},
+    {text:"Соверши 100 сделок",check:()=>G.totalTrades>=100,reward:"-40% к комиссии"},
+    {text:"Соверши 200 сделок",check:()=>G.totalTrades>=200,reward:"-50% к комиссии"}
+  ]},
+  {id:"engineer",name:"Инженер",icon:"🔧",role:"Ферма",quests:[
+    {text:"Купи 2 улучшения",check:()=>G.upgradeBuys>=2,reward:"Риги дешевле -5%"},
+    {text:"Купи 5 улучшений",check:()=>G.upgradeBuys>=5,reward:"Риги дешевле -10%"},
+    {text:"Купи 10 улучшений",check:()=>G.upgradeBuys>=10,reward:"Риги дешевле -15%"},
+    {text:"Купи 20 улучшений",check:()=>G.upgradeBuys>=20,reward:"Риги дешевле -20%"},
+    {text:"Купи 40 улучшений",check:()=>G.upgradeBuys>=40,reward:"Риги дешевле -25%"}
+  ]},
+  {id:"hacker",name:"Хакер",icon:"💀",role:"Риск",quests:[
+    {text:"Поймай 3 золотых тапа",check:()=>G.goldenTaps>=3,reward:"+1 к дропу лутбоксов"},
+    {text:"Поймай 10 золотых тапов",check:()=>G.goldenTaps>=10,reward:"+2 к дропу"},
+    {text:"Поймай 25 золотых тапов",check:()=>G.goldenTaps>=25,reward:"+3 к дропу"},
+    {text:"Поймай 50 золотых тапов",check:()=>G.goldenTaps>=50,reward:"+4 к дропу"},
+    {text:"Поймай 100 золотых тапов",check:()=>G.goldenTaps>=100,reward:"+5 к дропу"}
+  ]}
+];
+
+/* ============ NEW: CAMPAIGN ============ */
+const MISSIONS = [
+  {title:"Увольнение",story:"Тебя уволили с работы. Последние 200$ — на новый кулер.",obj:"Накопи 500 хешей",check:()=>G.totalHashes>=500,reward:{usd:300}},
+  {title:"Первый апгрейд",story:"Кулер шумит, но работает. Пора вложиться в железо.",obj:"Купи 2 улучшения",check:()=>G.upgradeBuys>=2,reward:{usd:400}},
+  {title:"Гараж",story:"Ты переехал в гараж к другу. Места больше — можно развернуться.",obj:"Достигни 5000 хешей",check:()=>G.totalHashes>=5000,reward:{usd:800}},
+  {title:"Собачья монета",story:"Друг советует DOGECOIN. Говорит, это будущее.",obj:"Разблокируй DOGECOIN",check:()=>isCoinUnlocked("DGC"),reward:{dgc:20}},
+  {title:"Первый босс",story:"Крупный майнер недоволен конкуренцией. Пора показать, кто здесь.",obj:"Убей босса",check:()=>G.bossKills>=1,reward:{usd:1000}},
+  {title:"Трейдер",story:"Ты понял, что майнить невыгодно. Пора учиться торговать.",obj:"Соверши 10 сделок",check:()=>G.totalTrades>=10,reward:{usd:600}},
+  {title:"Эфирный",story:"Газеты пишут про ETHERX. Ты покупаешь первую монету.",obj:"Разблокируй ETHERX",check:()=>isCoinUnlocked("ETX"),reward:{etx:10}},
+  {title:"Ферма",story:"Один риг — несерьёзно. Пора строить настоящую ферму.",obj:"Купи 3 рига",check:()=>G.rigs.length>=3,reward:{usd:2000}},
+  {title:"Биткоинер",story:"BITCOINX — это уже серьёзно. Ты готов.",obj:"Разблокируй BITCOINX",check:()=>isCoinUnlocked("BTX"),reward:{btx:2}},
+  {title:"Легенда",story:"Тебя знают как легенду майнинга. Но это только начало.",obj:"50 000 хешей",check:()=>G.totalHashes>=50000,reward:{usd:5000,btx:5}},
+  {title:"Престиж",story:"Ты готов начать всё заново — но с вечными бонусами.",obj:"Сделай престиж",check:()=>G.prestige.level>=1,reward:{usd:10000}}
+];
+
+/* ============ NEW: SKILLS ============ */
+const SKILLS = {
+  m1:{branch:"miner",name:"Сила",desc:"+5% хешрейт",cost:1,req:null},
+  m2:{branch:"miner",name:"Крит",desc:"+1% шанс крита",cost:1,req:"m1"},
+  m3:{branch:"miner",name:"Усиление",desc:"+10% хешрейт",cost:2,req:"m2"},
+  m4:{branch:"miner",name:"Точность",desc:"+5% шанс успеха",cost:2,req:"m3"},
+  m5:{branch:"miner",name:"Мастерство",desc:"+25% хешрейт",cost:3,req:"m4"},
+  t1:{branch:"trader",name:"Скидка",desc:"-10% комиссия",cost:1,req:null},
+  t2:{branch:"trader",name:"Чутьё",desc:"+10% к выигрышу ставок",cost:1,req:"t1"},
+  t3:{branch:"trader",name:"Волатильность",desc:"+15% движение цены",cost:2,req:"t2"},
+  t4:{branch:"trader",name:"Навар",desc:"+15% при продаже",cost:2,req:"t3"},
+  t5:{branch:"trader",name:"Магнат",desc:"+50% к выигрышу ставок",cost:3,req:"t4"},
+  e1:{branch:"engineer",name:"Хладагент",desc:"-10% нагрев",cost:1,req:null},
+  e2:{branch:"engineer",name:"Турбо",desc:"+15% буст от тапа",cost:1,req:"e1"},
+  e3:{branch:"engineer",name:"Энергия",desc:"+5% базовый хешрейт",cost:2,req:"e2"},
+  e4:{branch:"engineer",name:"Криокулер",desc:"-25% нагрев",cost:2,req:"e3"},
+  e5:{branch:"engineer",name:"Разгон",desc:"+30% буст от тапа",cost:3,req:"e4"}
+};
+
+/* ============ NEW: TITLES ============ */
+const TITLES = ACHS.filter(a=>a.title).map(a=>({id:a.id,name:a.title,icon:a.icon}));
+
+/* ============ NEW: PVP BOTS ============ */
+const PVP_BOTS = [
+  {name:"Скаммер",emoji:"🎣",hash:8,minBet:50},
+  {name:"Стример",emoji:"📹",hash:20,minBet:100},
+  {name:"Кит",emoji:"🐋",hash:60,minBet:300},
+  {name:"Хакер",emoji:"💀",hash:150,minBet:800},
+  {name:"Легенда",emoji:"👑",hash:400,minBet:2000}
+];
+
+/* ============ NEW: SYNERGIES ============ */
+const SYNERGIES = [
+  {id:"blade_asic",name:"Лопасти+ASIC",desc:"Лопасти 5 + ASIC 5 → +10% хешрейт",check:()=>G.upgrades.blade.level>=5&&G.upgrades.asic.level>=5,bonus:{hashRate:.1}},
+  {id:"luck_reward",name:"Удача+Награда",desc:"Удача 5 + Награда 5 → +10% к награде",check:()=>G.upgrades.luck.level>=5&&G.upgrades.reward.level>=5,bonus:{reward:.1}},
+  {id:"cool_auto",name:"Охлажд+Авто",desc:"Охлажд 3 + Авто 3 → +5% хешрейт",check:()=>G.upgrades.cooling.level>=3&&G.upgrades.auto.level>=3,bonus:{hashRate:.05}},
+  {id:"all_max",name:"Полный комплект",desc:"Все улучшения 8+ → +25% хешрейт",check:()=>Object.values(G.upgrades).every(u=>u.level>=8),bonus:{hashRate:.25}}
+];
+
+/* ================================================================
+   STATE
+================================================================ */
+const G = {
+  usd:200,
+  coins:{TAP:0,DGC:0,ETX:0,BTX:0},
+  costBasis:{TAP:0,DGC:0,ETX:0,BTX:0},
+  avgPrice:{TAP:0,DGC:0,ETX:0,BTX:0},
+  prices:{TAP:1,DGC:5,ETX:20,BTX:100},
+  prevPrices:{TAP:1,DGC:5,ETX:20,BTX:100},
+  candles:{TAP:[],DGC:[],ETX:[],BTX:[]},
+  trends:{TAP:0,DGC:0,ETX:0,BTX:0},
+  selectedCoin:"TAP",
+  upgrades:{
+    blade:{level:1,baseCost:50,mult:1.55,name:"Лопасти",icon:"🌀",desc:"Сильнее тап, ниже нагрев"},
+    asic:{level:1,baseCost:80,mult:1.60,name:"ASIC",icon:"⚙️",desc:"+2.5 хеша/сек"},
+    luck:{level:1,baseCost:150,mult:1.70,name:"Удача",icon:"🍀",desc:"+1.5% к шансу"},
+    reward:{level:1,baseCost:200,mult:1.75,name:"Награда",icon:"💎",desc:"+25% к награде"},
+    cooling:{level:1,baseCost:250,mult:1.80,name:"Охлажд.",icon:"❄️",desc:"-12% нагрева"},
+    auto:{level:0,baseCost:500,mult:1.90,name:"Автопоток",icon:"🤖",desc:"+0.8 хеша/сек"}
+  },
+  upgradeBuys:0,
+  shopBought:{},
+  flags:{},
+  achUnlocked:{},
+  activeTitle:null,
+  totalHashes:0,successHashes:0,failHashes:0,totalCrits:0,totalTrades:0,
+  tapCount:0,eventsHandled:0,bossKills:0,goldenTaps:0,predictionsWon:0,
+  pvpWins:0,pvpLosses:0,
+  hashAcc:0,boost:0,heat:0,overheated:false,
+  combo:0,comboTimer:0,autoTapTimer:0,
+  hashMult:1,priceMult:1,
+  boostPerTap:.055,boostDecay:.45,exchangeFee:.02,baseRewardMult:1,baseChanceBonus:0,
+  boss:{active:false,hp:0,maxHp:0,timer:0,nextAt:800,type:"normal"},
+  megaBoss:{active:false,hp:0,maxHp:0,myDamage:0,botDamage:0,endsAt:0,lastSpawn:0},
+  goldenTap:{active:false,timer:0,nextIn:30,el:null},
+  lootBoxes:{common:0,rare:0,epic:0,legendary:0},
+  prestige:{level:0,hashes:0,perks:{}},
+  quests:[],
+  prediction:{active:false,direction:null,amount:0,timer:0,entryPrice:0,coin:null},
+  currentEvent:null,eventTimer:0,eventCooldown:60,
+  playerLevel:1,playerXP:0,skillPoints:1,skills:{},
+  rigs:[],
+  cards:{},
+  dust:0,
+  missionIndex:0,
+  pvp:{active:false,opponent:null,bet:0,timer:0,myHashes:0,enemyHashes:0},
+  weather:"clear",weatherEndsAt:0,
+  npcTrust:{broker:0,engineer:0,hacker:0},
+  npcQuestsDone:{broker:0,engineer:0,hacker:0},
+  lastDailyClaim:null,dailyStreak:0,
+  musicOn:false,
+  lastSaveTime:Date.now(),
+  currentModal:null,
+  offlineChecked:false
+};
+
+/* ================================================================
+   SAVE / LOAD
+================================================================ */
+function save(){
+  try{
+    G.lastSaveTime = Date.now();
+    const data = {
+      usd:G.usd, coins:G.coins, costBasis:G.costBasis, avgPrice:G.avgPrice,
+      prices:G.prices,
+      upgrades:Object.fromEntries(Object.entries(G.upgrades).map(([k,v])=>[k,v.level])),
+      upgradeBuys:G.upgradeBuys, shopBought:G.shopBought, flags:G.flags,
+      achUnlocked:G.achUnlocked, activeTitle:G.activeTitle,
+      totalHashes:G.totalHashes, successHashes:G.successHashes, failHashes:G.failHashes,
+      totalCrits:G.totalCrits, totalTrades:G.totalTrades,
+      tapCount:G.tapCount, eventsHandled:G.eventsHandled, bossKills:G.bossKills,
+      goldenTaps:G.goldenTaps, predictionsWon:G.predictionsWon,
+      pvpWins:G.pvpWins, pvpLosses:G.pvpLosses,
+      hashMult:G.hashMult, priceMult:G.priceMult,
+      boostPerTap:G.boostPerTap, boostDecay:G.boostDecay, exchangeFee:G.exchangeFee,
+      baseRewardMult:G.baseRewardMult, baseChanceBonus:G.baseChanceBonus,
+      selectedCoin:G.selectedCoin,
+      bossNextAt:G.boss.nextAt,
+      lootBoxes:G.lootBoxes, prestige:G.prestige, priceMult:G.priceMult,
+      playerLevel:G.playerLevel, playerXP:G.playerXP, skillPoints:G.skillPoints, skills:G.skills,
+      rigs:G.rigs, cards:G.cards, dust:G.dust, missionIndex:G.missionIndex,
+      npcTrust:G.npcTrust, npcQuestsDone:G.npcQuestsDone,
+      lastDailyClaim:G.lastDailyClaim, dailyStreak:G.dailyStreak,
+      musicOn:G.musicOn, weather:G.weather, weatherEndsAt:G.weatherEndsAt,
+      quests:G.quests.map(q=>({id:q.id,claimed:q.claimed})),
+      lastSaveTime:G.lastSaveTime
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  }catch(e){console.warn("save error",e)}
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return false;
+    const s = JSON.parse(raw);
+    if(typeof s!=="object" || !s) return false;
+    const keys = ["usd","coins","costBasis","avgPrice","prices","shopBought","achUnlocked",
+      "totalHashes","successHashes","failHashes","totalCrits","totalTrades","tapCount",
+      "eventsHandled","bossKills","goldenTaps","predictionsWon","pvpWins","pvpLosses",
+      "exchangeFee","boostPerTap","boostDecay","baseRewardMult","baseChanceBonus",
+      "selectedCoin","lootBoxes","prestige","playerLevel","playerXP","skillPoints","skills",
+      "rigs","cards","dust","missionIndex","npcTrust","npcQuestsDone","lastDailyClaim",
+      "dailyStreak","musicOn","weather","weatherEndsAt","priceMult","hashMult","upgradeBuys"];
+    keys.forEach(k => { if(s[k]!==undefined) G[k]=s[k]; });
+    if(s.flags) Object.assign(G.flags, s.flags);
+    if(s.upgrades) for(const k of Object.keys(G.upgrades)) if(s.upgrades[k]) G.upgrades[k].level=s.upgrades[k];
+    if(s.bossNextAt) G.boss.nextAt = s.bossNextAt;
+    if(s.activeTitle) G.activeTitle = s.activeTitle;
+    if(!isCoinUnlocked(G.selectedCoin)) G.selectedCoin = "TAP";
+    // Reset transient
+    G.boss.active = false;
+    G.megaBoss.active = false;
+    G.goldenTap = {active:false,timer:0,nextIn:30,el:null};
+    G.prediction = {active:false,direction:null,amount:0,timer:0,entryPrice:0,coin:null};
+    G.currentEvent = null;
+    G.boost = 0;
+    G.heat = 0;
+    G.combo = 0;
+    G.overheated = false;
+    if(s.lastSaveTime) G.lastSaveTime = s.lastSaveTime;
+    return true;
+  }catch(e){ console.warn("load error",e); return false; }
+}
+
+/* ================================================================
+   DERIVED STATS
+================================================================ */
+function prestigeMult(){ return 1 + G.prestige.level*.15; }
+function perkLevel(id){ return G.prestige.perks[id]||0; }
+function isCoinUnlocked(c){ return G.totalHashes >= COINS[c].unlockAt; }
+
+function skillBonus(){
+  const b = {hashRate:0,crit:0,successChance:0,exchangeFee:0,predWin:0,priceChange:0,sellPrice:0,heat:0,boostDur:0,baseHash:0,boostPerTap:0};
+  if(G.skills.m1) b.hashRate += .05;
+  if(G.skills.m2) b.crit += .01;
+  if(G.skills.m3) b.hashRate += .10;
+  if(G.skills.m4) b.successChance += .05;
+  if(G.skills.m5) b.hashRate += .25;
+  if(G.skills.t1) b.exchangeFee += .10;
+  if(G.skills.t2) b.predWin += .10;
+  if(G.skills.t3) b.priceChange += .15;
+  if(G.skills.t4) b.sellPrice += .15;
+  if(G.skills.t5) b.predWin += .50;
+  if(G.skills.e1) b.heat += .10;
+  if(G.skills.e2) b.boostPerTap += .15;
+  if(G.skills.e3) b.baseHash += .05;
+  if(G.skills.e4) b.heat += .25;
+  if(G.skills.e5) b.boostPerTap += .30;
+  return b;
+}
+
+function cardBonus(){
+  const b = {hash:0,cool:0,reward:0,crit:0};
+  for(const card of CARDS){
+    const count = G.cards[card.id] || 0;
+    if(count > 0) b[card.bonus] += card.value;
+  }
+  // Element completion: +25% to that element's primary bonus
+  const elements = {fire:"hash",water:"cool",earth:"reward",air:"crit"};
+  for(const [el,bonusKey] of Object.entries(elements)){
+    const elCards = CARDS.filter(c=>c.element===el);
+    if(elCards.every(c=>(G.cards[c.id]||0)>0)) b[bonusKey] = Math.round(b[bonusKey] * 1.25);
+  }
+  return b;
+}
+
+function weatherBonus(){
+  const w = WEATHER_TYPES[G.weather] || WEATHER_TYPES.clear;
+  return {hashRate:w.hashRate||0,heat:w.heat||0,crit:w.crit||0,chanceMod:w.chanceMod||0};
+}
+
+function npcBonus(){
+  return {
+    exchangeFee: G.npcTrust.broker * 0.06,
+    rigDiscount: G.npcTrust.engineer * 0.05,
+    heatReduction: G.npcTrust.engineer * 0.02,
+    lootRarity: G.npcTrust.hacker * 0.08
+  };
+}
+
+function synergyBonus(){
+  const b = {hashRate:0,reward:0};
+  for(const s of SYNERGIES){
+    if(s.check() && s.bonus){
+      if(s.bonus.hashRate) b.hashRate += s.bonus.hashRate;
+      if(s.bonus.reward) b.reward += s.bonus.reward;
+    }
+  }
+  return b;
+}
+
+function rigHash(rig){
+  return 10 * rig.level * (1 + (rig.level-1)*.2);
+}
+function totalRigHash(){
+  return G.rigs.reduce((s,r)=>s+rigHash(r),0);
+}
+
+function getChance(coin=G.selectedCoin){
+  const base = COINS[coin].baseChance;
+  const luckB = (G.upgrades.luck.level-1)*.015;
+  const shopB = G.flags.luckyCoin ? .03 : 0;
+  const perkB = perkLevel("p_luck") * .02;
+  const skB = skillBonus().successChance;
+  const wB = weatherBonus().chanceMod;
+  return clamp(base + luckB + shopB + perkB + skB + wB + G.baseChanceBonus, .01, .85);
+}
+
+function getReward(coin=G.selectedCoin){
+  const base = COINS[coin].baseReward;
+  const upg = Math.pow(1.25, G.upgrades.reward.level-1);
+  const shop = (G.flags.timeDilation?1.25:1)*(G.flags.fortune?1.5:1);
+  const perk = 1 + perkLevel("p_boost")*.1;
+  const cb = cardBonus();
+  const syn = synergyBonus();
+  return base * upg * shop * G.baseRewardMult * perk * prestigeMult() * (1 + cb.reward/100) * (1 + syn.reward);
+}
+
+function getBaseHashRate(){
+  let r = 2 + (G.upgrades.asic.level-1)*2.5 + G.upgrades.auto.level*.8;
+  if(G.flags.quantumRig) r += 10;
+  if(G.flags.legendaryRig) r += 50;
+  r += perkLevel("p_auto")*5;
+  r *= (1 + skillBonus().hashRate);
+  r *= (1 + skillBonus().baseHash);
+  r *= (1 + cardBonus().hash/100);
+  r += totalRigHash();
+  r *= (1 + weatherBonus().hashRate);
+  r *= (1 + synergyBonus().hashRate);
+  return r * prestigeMult() * G.hashMult;
+}
+
+function getEffectiveRate(){
+  let r = getBaseHashRate() * (1 + G.boost*2.2);
+  if(G.overheated) r *= .4;
+  // Poison boss
+  if(G.boss.active && G.boss.type==="poison") r *= (1 - .3);
+  return r;
+}
+
+function getHeatGain(coin){
+  const cool = 1 - (G.upgrades.cooling.level-1)*.12;
+  const turbo = G.flags.turboCooler ? .7 : 1;
+  const sk = 1 - skillBonus().heat;
+  const npc = 1 - npcBonus().heatReduction;
+  const wHeat = 1 + weatherBonus().heat;
+  const cb = 1 - cardBonus().cool/100;
+  return G.boost * 22 * COINS[coin].heatMult * Math.max(.15, cool*turbo*sk*npc*wHeat*cb);
+}
+
+function getUpgradeCost(k){ const u=G.upgrades[k]; return Math.floor(u.baseCost*Math.pow(u.mult,u.level-1)); }
+function getExchangeRate(from,to){
+  let fee = G.exchangeFee * (1 - skillBonus().exchangeFee) * (1 - npcBonus().exchangeFee);
+  fee = Math.max(.01, fee);
+  return (G.prices[from]/G.prices[to])*(1-fee);
+}
+
+/* ================================================================
+   MODAL SYSTEM
+================================================================ */
+function showModal(html, onClose){
+  $("modalContent").innerHTML = html;
+  $("modalOverlay").classList.add("show");
+  G.currentModal = {onClose:onClose||null};
+}
+function hideModal(){
+  $("modalOverlay").classList.remove("show");
+  if(G.currentModal?.onClose) try{G.currentModal.onClose()}catch(e){}
+  G.currentModal = null;
+}
+$("modalOverlay").addEventListener("click", e => {
+  if(e.target === $("modalOverlay")){
+    // Only close if not event modal (event has its own flow)
+    if(G.currentEvent) return;
+    hideModal();
+  }
+});
+
+function toast(text){
+  const el = $("toast");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove("show"), 2000);
+}
+
+/* ================================================================
+   FEED & LOG
+================================================================ */
+const feedEl = $("feed"), logEl = $("log");
+const FEED_MAX=35, LOG_MAX=30;
+
+function addFeed(text, cls="system", icon="»"){
+  const el=document.createElement("div"); el.className="feed-item "+cls;
+  const h=document.createElement("span"); h.className="hash"; h.textContent=icon;
+  const t=document.createElement("span"); t.textContent=text;
+  const time=document.createElement("span"); time.className="time"; time.textContent=nowTs().slice(3,8);
+  el.append(h,t,time); feedEl.appendChild(el);
+  while(feedEl.children.length>FEED_MAX) feedEl.removeChild(feedEl.firstChild);
+  feedEl.scrollTop = feedEl.scrollHeight;
+}
+function addHashLine(hash, ok, amount, coin, crit){
+  const el=document.createElement("div");
+  el.className="feed-item "+(ok?"success":"fail")+(crit?" crit":"");
+  const h=document.createElement("span"); h.className="hash"; h.textContent=hash.slice(0,8)+"…"+hash.slice(-4);
+  const icon=document.createElement("span"); icon.className="icon"; icon.textContent=ok?"✓":"✗";
+  const amt=document.createElement("span"); amt.className="amt";
+  if(ok) amt.textContent=(crit?"CRIT ":"")+"+"+amount.toFixed(2)+" "+COINS[coin].sym;
+  const time=document.createElement("span"); time.className="time"; time.textContent=nowTs().slice(3,8);
+  el.append(h,icon,amt,time); feedEl.appendChild(el);
+  while(feedEl.children.length>FEED_MAX) feedEl.removeChild(feedEl.firstChild);
+  feedEl.scrollTop = feedEl.scrollHeight;
+}
+function addLog(text, cls="info"){
+  const el=document.createElement("div");
+  el.className="log-item "+cls;
+  el.textContent=`[${nowTs()}] ${text}`;
+  logEl.appendChild(el);
+  while(logEl.children.length>LOG_MAX) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+/* ================================================================
+   BOSS SYSTEM (with types)
+================================================================ */
+function spawnBoss(){
+  if(G.boss.active) return;
+  const type = pick(BOSS_TYPES);
+  const hp = (500 + G.prestige.level*200 + G.totalHashes*.4) * (type.id==="rich"?1.5:1);
+  G.boss = {active:true, hp, maxHp:hp, timer:15, type:type.id};
+  $("bossOverlay").classList.add("show");
+  $("bossName").textContent = type.name;
+  $("bossEmoji").textContent = type.emoji;
+  $("bossHint").textContent = type.hint;
+  $("bossHpFill").className = "boss-hp-fill" + (type.id==="shield"?" shield":(type.id==="poison"?" poison":""));
+  $("bossHpFill").style.width = "100%";
+  $("bossHpText").textContent = `${Math.floor(hp)}/${Math.floor(hp)}`;
+  addFeed(`👹 БОСС: ${type.name}! ${type.hint}`, "event", "!");
+  addLog(`Босс: ${type.name}`, "warn");
+  blip(200,.3,.08,"sawtooth");
+}
+
+function damageBoss(dmg, isCrit){
+  if(!G.boss.active) return;
+  const type = BOSS_TYPES.find(t=>t.id===G.boss.type);
+  // Shield: only crits pass through
+  if(type.shield > 0 && !isCrit){
+    dmg *= 0.1;
+  }
+  G.boss.hp -= dmg;
+  if(G.boss.hp <= 0) defeatBoss();
+}
+
+function defeatBoss(){
+  const type = BOSS_TYPES.find(t=>t.id===G.boss.type);
+  G.bossKills++;
+  const bonusUSD = (300 + G.prestige.level*100) * (type.id==="rich"?1.5:1);
+  const coinBonus = 20 + G.prestige.level*10;
+  G.usd += bonusUSD;
+  G.coins[G.selectedCoin] += coinBonus;
+  let rarity = type.id==="rich"?"legendary":pick(["rare","rare","epic"]);
+  giveLootBox(rarity);
+  addFeed(`👹 ${type.name} УБИТ! +$${bonusUSD.toFixed(0)} +${coinBonus} ${G.selectedCoin} + ${rarity} лутбокс`, "loot", "★");
+  addLog(`Босс убит (${type.name})`, "good");
+  chime(1600,.3,.08);
+  G.boss.active = false;
+  $("bossOverlay").classList.remove("show");
+  G.boss.nextAt = G.totalHashes + 800 + Math.floor(Math.random()*400);
+}
+
+function bossEscape(){
+  const type = BOSS_TYPES.find(t=>t.id===G.boss.type);
+  addFeed(`👹 ${type.name} сбежал!`, "fail", "✗");
+  addLog("Босс сбежал", "bad");
+  G.boss.active = false;
+  $("bossOverlay").classList.remove("show");
+  G.boss.nextAt = G.totalHashes + 800;
+}
+
+/* ================================================================
+   MEGA-BOSS
+================================================================ */
+function spawnMegaBoss(){
+  if(G.megaBoss.active) return;
+  if(Date.now() - G.megaBoss.lastSpawn < 24*60*60*1000) return;
+  const hp = 50000 + G.totalHashes * 5;
+  G.megaBoss = {active:true, hp, maxHp:hp, myDamage:0, botDamage:0, endsAt:Date.now()+60000, lastSpawn:Date.now()};
+  $("megaBossOverlay").classList.add("show");
+  addFeed(`💀 МЕГА-БОСС появился! Бей вместе с другими!`, "event", "!");
+  addLog("Мега-босс в эфире", "warn");
+  chime(180,.4,.1);
+}
+
+function updateMegaBoss(dt){
+  if(!G.megaBoss.active) return;
+  // Bots deal damage
+  const botDps = 500 + G.totalHashes * .1;
+  G.megaBoss.botDamage += botDps * dt;
+  G.megaBoss.hp -= botDps * dt;
+  $("megaBossHpFill").style.width = Math.max(0, G.megaBoss.hp/G.megaBoss.maxHp*100)+"%";
+  $("megaBossHpText").textContent = `${Math.max(0,Math.floor(G.megaBoss.hp))}/${Math.floor(G.megaBoss.maxHp)}`;
+  $("megaBossTimer").textContent = Math.max(0, Math.floor((G.megaBoss.endsAt-Date.now())/1000))+"s";
+  $("megaBossHint").textContent = `Мой урон: ${Math.floor(G.megaBoss.myDamage)} · Боты: ${Math.floor(G.megaBoss.botDamage)}`;
+  if(G.megaBoss.hp <= 0) winMegaBoss();
+  else if(Date.now() >= G.megaBoss.endsAt) loseMegaBoss();
+}
+function winMegaBoss(){
+  const myShare = G.megaBoss.myDamage / (G.megaBoss.myDamage + G.megaBoss.botDamage + 1);
+  const usdReward = Math.floor(5000 * myShare + 500);
+  const coinReward = Math.floor(100 * myShare + 20);
+  G.usd += usdReward;
+  G.coins.BTX += coinReward;
+  giveLootBox("legendary");
+  addFeed(`💀 МЕГА-БОСС УБИТ! Моя доля: +$${usdReward} +${coinReward} BTX + Legendary`, "loot", "★");
+  addLog(`Мега-босс побеждён! +$${usdReward}`, "good");
+  chime(2000,.35,.1);
+  G.megaBoss.active = false;
+  $("megaBossOverlay").classList.remove("show");
+}
+function loseMegaBoss(){
+  addFeed(`💀 МЕГА-БОСС ушёл`, "fail", "✗");
+  G.megaBoss.active = false;
+  $("megaBossOverlay").classList.remove("show");
+}
+
+/* ================================================================
+   GOLDEN TAP
+================================================================ */
+function spawnGoldenTap(){
+  if(G.goldenTap.active) return;
+  const el = document.createElement("div");
+  el.className = "golden-tap";
+  el.textContent = "🪙";
+  const rect = $("coolerStage").getBoundingClientRect();
+  const x = rnd(20, Math.max(40, rect.width-55));
+  const y = rnd(20, Math.max(40, rect.height-55));
+  el.style.left = x+"px"; el.style.top = y+"px";
+  el.addEventListener("pointerdown", ev => {
+    ev.stopPropagation();
+    collectGolden();
+    el.remove();
+  });
+  $("coolerStage").appendChild(el);
+  G.goldenTap = {active:true, timer:3, el, nextIn:30};
+}
+function collectGolden(){
+  G.goldenTaps++;
+  const roll = Math.random();
+  if(roll < .35){ const a=200+Math.floor(rnd(0,200)); G.usd+=a; addFeed(`🪙 Золотой тап! +$${a}`, "loot", "★"); }
+  else if(roll < .7){ const locked=COIN_KEYS.filter(isCoinUnlocked); const coin=pick(locked); const a=10+Math.floor(rnd(0,40)); G.coins[coin]+=a; addFeed(`🪙 Золотой тап! +${a} ${coin}`, "loot", "★"); }
+  else { giveLootBox("rare"); addFeed("🪙 Золотой тап! +Rare лутбокс", "loot", "★"); }
+  addLog("Поймал золотой тап", "good");
+  chime(1400,.15,.06);
+  G.goldenTap.active = false;
+}
+
+/* ================================================================
+   LOOTBOX
+================================================================ */
+function giveLootBox(rarity){
+  // NPC hacker bonus increases rarity
+  const bonus = npcBonus().lootRarity;
+  if(Math.random() < bonus){
+    const idx = RARITY_ORDER.indexOf(rarity);
+    if(idx < RARITY_ORDER.length-1) rarity = RARITY_ORDER[idx+1];
+  }
+  // Master perk
+  if(perkLevel("p_loot")){
+    const idx = RARITY_ORDER.indexOf(rarity);
+    if(idx < RARITY_ORDER.length-1) rarity = RARITY_ORDER[idx+1];
+  }
+  G.lootBoxes[rarity] = (G.lootBoxes[rarity]||0) + 1;
+  buildLootGrid();
+}
+
+function openLootBox(rarity){
+  if((G.lootBoxes[rarity]||0) <= 0) return;
+  G.lootBoxes[rarity]--;
+  const rewards = [];
+  const cfg = {
+    common:{usd:[50,150],coin:"TAP",coinRange:[10,30]},
+    rare:{usd:[150,400],coin:"DGC",coinRange:[15,40]},
+    epic:{usd:[400,1000],coin:"ETX",coinRange:[10,30]},
+    legendary:{usd:[1000,2500],coin:"BTX",coinRange:[3,10]}
+  }[rarity];
+  // Roll main reward
+  if(Math.random() < .55){
+    const a = Math.floor(rnd(cfg.usd[0], cfg.usd[1]));
+    G.usd += a;
+    rewards.push(`+$${a}`);
+  } else {
+    const a = Math.floor(rnd(cfg.coinRange[0], cfg.coinRange[1]));
+    G.coins[cfg.coin] += a;
+    rewards.push(`+${a} ${cfg.coin}`);
+  }
+  // Extra rewards by rarity
+  if(rarity === "epic" || rarity === "legendary"){
+    const card = rollCard(rarity === "legendary" ? 0.3 : 0.1);
+    if(card){ rewards.push(`+карта ${card.sym} ${card.name}`); }
+  }
+  if(rarity === "legendary"){
+    G.baseRewardMult *= 1.05;
+    rewards.push("+5% к наградам навсегда");
+  }
+  showLootModal(rarity, rewards);
+  buildLootGrid();
+  updateAll();
+  save();
+}
+
+function rollCard(chance = .15){
+  if(Math.random() > chance) return null;
+  const rarityMap = {common:["common"],rare:["common","rare"],epic:["rare","epic"],legendary:["epic"]};
+  const pool = CARDS.filter(c => !G.cards[c.id]); // prefer non-owned
+  const target = pool.length ? pool : CARDS;
+  const card = pick(target);
+  addCard(card.id);
+  return card;
+}
+
+function addCard(cardId){
+  const count = (G.cards[cardId]||0) + 1;
+  G.cards[cardId] = count;
+  if(count > 1){
+    // Duplicate → dust
+    G.dust += 10;
+    addLog(`Дубликат карты: ${cardId} → +10 пыли`, "info");
+  } else {
+    addLog(`Новая карта: ${cardId}`, "good");
+  }
+  buildCardGrid();
+}
+
+/* ================================================================
+   MINING
+================================================================ */
+function processAttempts(coin, count, logDetail=true){
+  count = Math.floor(count);
+  if(count <= 0 || !isCoinUnlocked(coin)) return;
+  const chance = getChance(coin), reward = getReward(coin);
+  const sk = skillBonus();
+  const wb = weatherBonus();
+  const critChance = .03 + sk.crit + wb.crit/100;
+  let succ=0, fails=0, earned=0, crits=0;
+  const details = [];
+  for(let i=0;i<count;i++){
+    G.totalHashes++;
+    if(Math.random()<chance){
+      const isCrit = Math.random()<critChance;
+      let r = reward * (.85+Math.random()*.3);
+      if(isCrit){ r*=5; crits++; G.totalCrits++; }
+      G.coins[coin]+=r; G.successHashes++; succ++; earned+=r;
+      if(logDetail && count<=8) details.push({ok:true,hash:randHex(40),amount:r,crit:isCrit});
+    } else {
+      G.failHashes++; fails++;
+      if(logDetail && count<=8) details.push({ok:false,hash:randHex(40)});
+    }
+  }
+  if(details.length){
+    for(const d of details) addHashLine(d.hash, d.ok, d.amount||0, coin, d.crit);
+    if(crits) chime(1400,.2,.06); else if(succ) blip(800+Math.random()*200,.05,.03);
+  } else if(logDetail){
+    addFeed(`${count} хешей · ✓${succ} · ✗${fails}${crits?" · CRIT×"+crits:""} · +${earned.toFixed(2)} ${COINS[coin].sym}`, "success");
+  }
+  // Boss trigger
+  if(!G.boss.active && G.totalHashes >= G.boss.nextAt) spawnBoss();
+  // Mega boss (once per day)
+  if(!G.megaBoss.active) spawnMegaBoss();
+  // XP
+  G.playerXP += count;
+  checkLevelUp();
+  return {succ,fails,earned,crits};
+}
+
+function checkLevelUp(){
+  const needed = Math.floor(100 * Math.pow(G.playerLevel, 2.5));
+  while(G.playerXP >= needed){
+    G.playerXP -= needed;
+    G.playerLevel++;
+    G.skillPoints++;
+    toast(`Уровень ${G.playerLevel}! +1 очко навыков`);
+    chime(1800,.2,.05);
+    addFeed(`⬆️ Уровень ${G.playerLevel}! +1 очко`, "loot", "★");
+    addLog(`Новый уровень: ${G.playerLevel}`, "good");
+    if(!$("tab-skills").classList.contains("active")) buildSkillBranches();
+  }
+}
+
+/* ================================================================
+   TAP
+================================================================ */
+const coolerStage = $("coolerStage"), comboBadge=$("comboBadge"), overheatBadge=$("overheatBadge");
+
+function doTap(e){
+  if(G.currentEvent) return;
+  if(G.currentModal) return;
+  const coin = G.selectedCoin;
+  if(!isCoinUnlocked(coin)) return;
+  // Boss damage
+  if(G.boss.active){
+    const dmg = 5 + getEffectiveRate()*2;
+    damageBoss(dmg, false);
+  }
+  // Mega boss damage
+  if(G.megaBoss.active){
+    const dmg = 10 + getEffectiveRate()*3;
+    G.megaBoss.hp -= dmg;
+    G.megaBoss.myDamage += dmg;
+  }
+  G.combo = Math.min(25, G.combo+1);
+  G.comboTimer = .9;
+  G.tapCount++;
+  const comboMult = 1+Math.min(G.combo,25)*.04;
+  if(!G.overheated){
+    const tp = G.boostPerTap * (G.flags.goldenTap?2:1) * (1 + skillBonus().boostPerTap);
+    G.boost = clamp(G.boost+tp,0,1);
+  }
+  G.heat = clamp(G.heat + getHeatGain(coin)*.35 + 2.5, 0, 100);
+  if(G.heat>=100 && !G.overheated){
+    G.overheated=true;
+    addFeed("🔥 ПЕРЕГРЕВ!", "fail", "!");
+    addLog("Перегрев", "bad");
+    blip(180,.3,.08,"sawtooth");
+  }
+  const bladeMult = Math.pow(G.upgrades.blade.level, 1.15);
+  const tapHashes = Math.floor(2*bladeMult*comboMult);
+  const res = processAttempts(coin, tapHashes, true);
+  coolerStage.classList.add("shake");
+  setTimeout(()=>coolerStage.classList.remove("shake"), 180);
+  const rect = coolerStage.getBoundingClientRect();
+  const px = (e.clientX??rect.left+rect.width/2)-rect.left;
+  const py = (e.clientY??rect.top+rect.height/2)-rect.top;
+  spawnRipple(px,py); spawnParticles(px,py,5+Math.min(8,G.combo));
+  const gained = res && res.earned>0 ? res.earned : 0;
+  spawnFloatNum(px,py, gained>0 ? "+"+gained.toFixed(2)+" "+COINS[coin].sym : tapHashes+" хешей", COINS[coin].color);
+  if(G.combo>1){ comboBadge.textContent="x"+G.combo; comboBadge.classList.add("show"); }
+  blip(560+Math.random()*60+G.combo*20,.04,.04);
+  updateAll();
+}
+
+function spawnRipple(x,y){ const el=document.createElement("div"); el.className="tap-ripple"; el.style.left=x+"px"; el.style.top=y+"px"; coolerStage.appendChild(el); setTimeout(()=>el.remove(),650); }
+function spawnParticles(x,y,count){
+  const color = COINS[G.selectedCoin].color;
+  for(let i=0;i<count;i++){
+    const p=document.createElement("div");
+    const a=Math.random()*Math.PI*2, d=30+Math.random()*90, s=2+Math.random()*3;
+    p.style.cssText=`position:absolute;width:${s}px;height:${s}px;border-radius:50%;background:${color};left:${x}px;top:${y}px;pointer-events:none;z-index:4;box-shadow:0 0 6px ${color};transition:transform .7s cubic-bezier(.2,.7,.3,1),opacity .7s;transform:translate(-50%,-50%);`;
+    coolerStage.appendChild(p);
+    requestAnimationFrame(()=>{ p.style.transform=`translate(${Math.cos(a)*d-50}%,${Math.sin(a)*d-50}%)`; p.style.opacity="0"; });
+    setTimeout(()=>p.remove(),750);
+  }
+}
+function spawnFloatNum(x,y,text,color){
+  const el=document.createElement("div"); el.className="float-num"; el.textContent=text; el.style.color=color; el.style.left=x+"px"; el.style.top=y+"px";
+  coolerStage.appendChild(el); setTimeout(()=>el.remove(),900);
+}
+coolerStage.addEventListener("pointerdown", doTap);
+coolerStage.addEventListener("touchstart", e=>e.preventDefault(), {passive:false});
+
+/* ================================================================
+   PRESTIGE
+================================================================ */
+function canPrestige(){ return G.totalHashes >= 100000; }
+function getPrestigeHashes(){ return Math.floor(Math.sqrt(G.totalHashes/100)); }
+function doPrestige(){
+  if(!canPrestige()) return;
+  if(!confirm(`Престиж #${G.prestige.level+1}?\n\nСбросит монеты, деньги и улучшения.\nПолучишь ${getPrestigeHashes()} ⭐ и +15% ко всему навсегда.`)) return;
+  G.prestige.level++;
+  G.prestige.hashes += getPrestigeHashes();
+  G.usd = perkLevel("p_start") ? 500 : 200;
+  G.coins = {TAP:0,DGC:0,ETX:0,BTX:0};
+  G.costBasis = {TAP:0,DGC:0,ETX:0,BTX:0};
+  G.avgPrice = {TAP:0,DGC:0,ETX:0,BTX:0};
+  G.upgrades = {
+    blade:{level:1,baseCost:50,mult:1.55,name:"Лопасти",icon:"🌀",desc:"Сильнее тап"},
+    asic:{level:1,baseCost:80,mult:1.60,name:"ASIC",icon:"⚙️",desc:"+2.5 хеша/сек"},
+    luck:{level:1,baseCost:150,mult:1.70,name:"Удача",icon:"🍀",desc:"+1.5% шанс"},
+    reward:{level:1,baseCost:200,mult:1.75,name:"Награда",icon:"💎",desc:"+25%"},
+    cooling:{level:1,baseCost:250,mult:1.80,name:"Охлажд.",icon:"❄️",desc:"-12% нагрева"},
+    auto:{level:0,baseCost:500,mult:1.90,name:"Автопоток",icon:"🤖",desc:"+0.8 хеша/сек"}
+  };
+  G.upgradeBuys = 0;
+  G.shopBought = {};
+  G.flags = {};
+  G.totalHashes = 0;
+  G.successHashes = 0;
+  G.failHashes = 0;
+  G.boss.nextAt = 800;
+  G.boss.active = false;
+  G.megaBoss.active = false;
+  $("bossOverlay").classList.remove("show");
+  $("megaBossOverlay").classList.remove("show");
+  generateQuests();
+  buildUpgrades(); buildShop(); buildPrestige(); buildQuests();
+  addFeed(`🌟 ПРЕСТИЖ #${G.prestige.level}! +${getPrestigeHashes()} ⭐`, "loot", "★");
+  addLog(`Престиж #${G.prestige.level}`, "warn");
+  chime(2000,.3,.08);
+  updateAll(); save();
+}
+function buyPerk(id){
+  const p = PRESTIGE_PERKS.find(x=>x.id===id);
+  if(!p) return;
+  const cur = perkLevel(id);
+  if(cur >= p.max) return;
+  if(G.prestige.hashes < p.cost) return;
+  G.prestige.hashes -= p.cost;
+  G.prestige.perks[id] = cur + 1;
+  addLog(`Перк: ${p.name} ур.${cur+1}`, "good");
+  buildPrestige(); updateAll(); save();
+}
+
+/* ================================================================
+   QUESTS
+================================================================ */
+function generateQuests(){
+  const pool = [...QUEST_POOL];
+  const chosen = [];
+  while(chosen.length < 3 && pool.length){
+    const idx = Math.floor(Math.random()*pool.length);
+    const q = pool.splice(idx,1)[0];
+    chosen.push({...q, claimed:false});
+  }
+  G.quests = chosen;
+}
+function checkQuests(){
+  let changed = false;
+  for(const q of G.quests){
+    if(q.claimed) continue;
+    if(q.getProgress() >= q.target) changed = true;
+  }
+  if(changed && $("tab-quests").classList.contains("active")) buildQuests();
+}
+function claimQuest(id){
+  const q = G.quests.find(x=>x.id===id);
+  if(!q || q.claimed) return;
+  if(q.getProgress() < q.target) return;
+  q.claimed = true;
+  if(q.reward.usd) G.usd += q.reward.usd;
+  addFeed(`📜 ${q.text} — +$${q.reward.usd}`, "loot", "★");
+  addLog(`Квест: ${q.text}`, "good");
+  chime(1400,.2,.06);
+  setTimeout(()=>{
+    const pool = QUEST_POOL.filter(p=>!G.quests.some(q=>q.id===p.id));
+    const nq = pool.length ? {...pick(pool), claimed:false} : {...pick(QUEST_POOL), claimed:false};
+    const idx = G.quests.findIndex(x=>x.id===id);
+    if(idx >= 0) G.quests[idx] = nq;
+    buildQuests();
+  }, 500);
+  buildQuests(); updateAll(); save();
+}
+
+/* ================================================================
+   CAMPAIGN
+================================================================ */
+function checkMissions(){
+  const mission = MISSIONS[G.missionIndex];
+  if(!mission) return;
+  if(mission.check()){
+    // Auto-complete
+    const r = mission.reward;
+    if(r.usd) G.usd += r.usd;
+    if(r.dgc) G.coins.DGC += r.dgc;
+    if(r.etx) G.coins.ETX += r.etx;
+    if(r.btx) G.coins.BTX += r.btx;
+    addFeed(`📖 Миссия "${mission.title}" выполнена!`, "loot", "★");
+    addLog(`Кампания: ${mission.title}`, "good");
+    chime(1600,.25,.06);
+    G.missionIndex++;
+    buildCampaign();
+    save();
+  }
+}
+
+/* ================================================================
+   PREDICTION
+================================================================ */
+function buildPredictionPanel(){
+  const panel = $("predictionPanel");
+  if(G.prediction.active){
+    const dir = G.prediction.direction === "up" ? "ВВЕРХ" : "ВНИЗ";
+    panel.innerHTML = `
+      <h3>🎯 Ставка <span class="pred-timer">${G.prediction.timer.toFixed(1)}s</span></h3>
+      <div class="pred-active">
+        <div class="dir">${G.prediction.direction==="up"?"📈":"📉"} ${dir} · $${G.prediction.amount}</div>
+        <div class="amt">Вход: $${G.prediction.entryPrice.toFixed(2)} → <span id="predLive">?</span></div>
+      </div>`;
+  } else {
+    const amt = Math.min(50, Math.max(10, Math.floor(G.usd*.1)));
+    panel.innerHTML = `
+      <h3>🎯 Ставка на 10 сек</h3>
+      <div style="font-size:10.5px;color:var(--muted);margin-bottom:7px">Угадай рост/падение ${G.selectedCoin} за 10 сек. Угадаешь — x2, промахнёшься — потеряешь.</div>
+      <div style="display:flex;gap:6px;margin-bottom:7px">
+        <input type="number" id="predAmt" value="${amt}" min="10" step="10" style="flex:1;background:rgba(4,8,16,.9);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 9px;font-size:12px;font-family:inherit;font-variant-numeric:tabular-nums;outline:none"/>
+      </div>
+      <div class="pred-buttons">
+        <button class="pred-btn up" id="predUp">📈 ВВЕРХ<span class="sub">x2 при росте</span></button>
+        <button class="pred-btn down" id="predDown">📉 ВНИЗ<span class="sub">x2 при падении</span></button>
+      </div>`;
+    $("predUp").addEventListener("click", ()=>placePrediction("up"));
+    $("predDown").addEventListener("click", ()=>placePrediction("down"));
+  }
+}
+function placePrediction(dir){
+  const amt = Number($("predAmt").value);
+  if(!isFinite(amt) || amt < 10) { addLog("Мин. $10", "bad"); return; }
+  if(amt > G.usd) { addLog("Не хватает USD", "bad"); return; }
+  G.usd -= amt;
+  G.prediction = {active:true,direction:dir,amount:amt,timer:10,entryPrice:G.prices[G.selectedCoin],coin:G.selectedCoin};
+  addFeed(`🎯 $${amt} на ${dir==="up"?"рост":"падение"} ${G.selectedCoin}`, "event", "→");
+  blip(700,.08,.04);
+  buildPredictionPanel(); updateAll();
+}
+function resolvePrediction(){
+  const p = G.prediction;
+  const finalPrice = G.prices[p.coin];
+  const wentUp = finalPrice > p.entryPrice;
+  const won = (p.direction==="up" && wentUp) || (p.direction==="down" && !wentUp);
+  const sk = skillBonus();
+  if(won){
+    const payout = Math.floor(p.amount * 2 * (1 + sk.predWin));
+    G.usd += payout;
+    G.predictionsWon++;
+    addFeed(`🎯 УГАДАЛ! +$${payout}`, "loot", "★");
+    addLog(`Ставка +$${payout}`, "good");
+    chime(1500,.2,.06);
+  } else {
+    addFeed(`🎯 Промах! -$${p.amount}`, "fail", "✗");
+    addLog(`Ставка -$${p.amount}`, "bad");
+    blip(300,.2,.06,"sawtooth");
+  }
+  G.prediction = {active:false,direction:null,amount:0,timer:0,entryPrice:0,coin:null};
+  buildPredictionPanel(); updateAll();
+}
+
+/* ================================================================
+   FARM / RIGS
+================================================================ */
+const MAX_RIGS = 6;
+function getRigCost(){ return Math.floor(800 * Math.pow(1.5, G.rigs.length) * (1 - npcBonus().rigDiscount)); }
+function getRigUpgradeCost(rig){ return Math.floor(400 * Math.pow(1.4, rig.level) * (1 - npcBonus().rigDiscount)); }
+
+function buyRig(){
+  if(G.rigs.length >= MAX_RIGS) return;
+  const cost = getRigCost();
+  if(G.usd < cost) { addLog("Не хватает на риг", "bad"); return; }
+  G.usd -= cost;
+  G.rigs.push({level:1, coin:"TAP"});
+  addFeed(`🏭 Куплен риг #${G.rigs.length}`, "loot", "★");
+  addLog(`Риг куплен`, "good");
+  chime(1400,.2,.05);
+  buildFarm(); updateAll(); save();
+}
+
+function upgradeRig(idx){
+  const rig = G.rigs[idx];
+  if(!rig) return;
+  const cost = getRigUpgradeCost(rig);
+  if(G.usd < cost) { addLog("Не хватает", "bad"); return; }
+  G.usd -= cost;
+  rig.level++;
+  addFeed(`🏭 Риг #${idx+1} → ур.${rig.level}`, "loot", "★");
+  chime(1200,.15,.04);
+  buildFarm(); updateAll(); save();
+}
+
+function setRigCoin(idx, coin){
+  const rig = G.rigs[idx];
+  if(!rig) return;
+  if(!isCoinUnlocked(coin)) return;
+  rig.coin = coin;
+  buildFarm(); updateAll(); save();
+}
+
+/* ================================================================
+   PVP
+================================================================ */
+function startPvp(opponentIdx){
+  if(G.pvp.active) return;
+  const opp = PVP_BOTS[opponentIdx];
+  if(!opp) return;
+  if(G.usd < opp.minBet) { addLog(`Нужно минимум $${opp.minBet}`, "bad"); return; }
+  const betStr = prompt(`Ставка в PvP против ${opp.name} (мин $${opp.minBet}, у тебя $${Math.floor(G.usd)}):`, String(opp.minBet));
+  if(betStr === null) return;
+  const bet = Number(betStr);
+  if(!isFinite(bet) || bet < opp.minBet || bet > G.usd) { addLog("Некорректная ставка", "bad"); return; }
+  G.usd -= bet;
+  G.pvp = {active:true, opponent:opponentIdx, bet, timer:30, myHashes:0, enemyHashes:0};
+  addFeed(`⚔️ PvP: ты vs ${opp.name} на $${bet}. Тапай кулер!`, "event", "!");
+  addLog(`PvP дуэль vs ${opp.name}`, "warn");
+  buildPvp(); updateAll();
+}
+function updatePvp(dt){
+  if(!G.pvp.active) return;
+  const opp = PVP_BOTS[G.pvp.opponent];
+  G.pvp.enemyHashes += opp.hash * dt;
+  G.pvp.timer -= dt;
+  if(G.pvp.timer <= 0) resolvePvp();
+}
+function resolvePvp(){
+  const opp = PVP_BOTS[G.pvp.opponent];
+  const myH = G.pvp.myHashes;
+  const enH = G.pvp.enemyHashes;
+  const bet = G.pvp.bet;
+  if(myH > enH){
+    G.usd += bet * 2;
+    G.pvpWins++;
+    addFeed(`⚔️ ПОБЕДА! +$${bet*2} (${Math.floor(myH)} vs ${Math.floor(enH)})`, "loot", "★");
+    addLog(`PvP победа +$${bet*2}`, "good");
+    chime(1600,.25,.07);
+  } else {
+    G.pvpLosses++;
+    addFeed(`⚔️ Поражение. -$${bet} (${Math.floor(myH)} vs ${Math.floor(enH)})`, "fail", "✗");
+    addLog(`PvP проигрыш -$${bet}`, "bad");
+    blip(250,.25,.06,"sawtooth");
+  }
+  G.pvp = {active:false, opponent:null, bet:0, timer:0, myHashes:0, enemyHashes:0};
+  buildPvp(); updateAll(); save();
+}
+function cancelPvp(){
+  if(!G.pvp.active) return;
+  G.usd += G.pvp.bet; // Refund
+  addLog("PvP отменён — ставка возвращена", "warn");
+  G.pvp = {active:false, opponent:null, bet:0, timer:0, myHashes:0, enemyHashes:0};
+  buildPvp(); updateAll();
+}
+
+/* ================================================================
+   NPC
+================================================================ */
+function doNpcQuest(npcId){
+  const npc = NPCS.find(n=>n.id===npcId);
+  if(!npc) return;
+  const trust = G.npcTrust[npcId] || 0;
+  if(trust >= npc.quests.length) return;
+  const q = npc.quests[trust];
+  if(!q.check()) return;
+  G.npcTrust[npcId] = trust + 1;
+  G.npcQuestsDone[npcId] = (G.npcQuestsDone[npcId]||0) + 1;
+  addFeed(`🤝 ${npc.name}: ${q.text} — ${q.reward}`, "loot", "★");
+  addLog(`NPC ${npc.name} → доверие ${trust+1}`, "good");
+  chime(1400,.2,.06);
+  buildNpcs(); updateAll(); save();
+}
+
+/* ================================================================
+   SKILLS
+================================================================ */
+function buySkill(id){
+  const sk = SKILLS[id];
+  if(!sk) return;
+  if(G.skills[id]) return;
+  if(sk.req && !G.skills[sk.req]) return;
+  if(G.skillPoints < sk.cost) return;
+  G.skillPoints -= sk.cost;
+  G.skills[id] = true;
+  addLog(`Навык: ${sk.name}`, "good");
+  addFeed(`🌳 ${sk.name} изучен`, "loot", "★");
+  chime(1500,.2,.05);
+  buildSkillBranches(); updateAll(); save();
+}
+
+/* ================================================================
+   DAILY
+================================================================ */
+function getDailyReward(day){
+  // day from 1 to 7
+  const rewards = [
+    {usd:100},
+    {usd:200},
+    {usd:300, dust:20},
+    {usd:500},
+    {usd:800, loot:"rare"},
+    {usd:1200},
+    {usd:2000, loot:"epic"}
+  ];
+  return rewards[day-1] || rewards[6];
+}
+
+function canClaimDaily(){
+  const t = today();
+  if(G.lastDailyClaim === t) return false;
+  return true;
+}
+
+function claimDaily(){
+  if(!canClaimDaily()) return;
+  const t = today();
+  // Check streak continuity
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+  if(G.lastDailyClaim === yesterday) G.dailyStreak = Math.min(7, G.dailyStreak + 1);
+  else G.dailyStreak = 1;
+  G.lastDailyClaim = t;
+  const reward = getDailyReward(G.dailyStreak);
+  if(reward.usd) G.usd += reward.usd;
+  if(reward.dust) G.dust += reward.dust;
+  if(reward.loot) giveLootBox(reward.loot);
+  addFeed(`🎁 День ${G.dailyStreak}: +$${reward.usd}${reward.dust?` +${reward.dust} пыли`:""}${reward.loot?` +${reward.loot} лутбокс`:""}`, "loot", "★");
+  addLog(`Ежедневка день ${G.dailyStreak}`, "good");
+  chime(1600,.2,.06);
+  buildDailyModal(); updateAll(); save();
+}
+
+/* ================================================================
+   WEATHER
+================================================================ */
+function rollWeather(){
+  const now = Date.now();
+  if(G.weatherEndsAt > now) return;
+  const keys = Object.keys(WEATHER_TYPES);
+  G.weather = pick(keys);
+  G.weatherEndsAt = now + (5 + Math.random()*5) * 60 * 1000;
+  const w = WEATHER_TYPES[G.weather];
+  addFeed(`🌤️ Погода: ${w.icon} ${w.name}`, "event", "→");
+  addLog(`Погода: ${w.name}`, "info");
+  updateWeatherGlow();
+  updateHeaderStats();
+}
+
+function updateWeatherGlow(){
+  const stage = $("coolerStage");
+  stage.classList.remove("rain-glow","storm-glow","solar-glow");
+  if(G.weather==="rain"||G.weather==="snow") stage.classList.add("rain-glow");
+  else if(G.weather==="storm"||G.weather==="magnetic") stage.classList.add("storm-glow");
+  else if(G.weather==="solar") stage.classList.add("solar-glow");
+}
+
+/* ================================================================
+   TITLES
+================================================================ */
+function checkTitles(){
+  // Handled by checkAchievements — titles set via achievement unlock
+}
+function setActiveTitle(id){
+  G.activeTitle = id === G.activeTitle ? null : id;
+  addLog(`Титул: ${id || "снят"}`, "good");
+  buildTitleList(); updateHeaderStats(); save();
+}
+
+/* ================================================================
+   MARKET
+================================================================ */
+function seedCandles(coin){
+  const arr = [];
+  let p = COINS[coin].basePrice * G.priceMult;
+  for(let i=0;i<40;i++){
+    const open = p;
+    p = Math.max(.01, p*(1+(Math.random()-.5)*.06));
+    arr.push({open, high:Math.max(open,p)*(1+Math.random()*.015), low:Math.min(open,p)*(1-Math.random()*.015), close:p, volume:20+Math.random()*100});
+  }
+  G.candles[coin] = arr;
+  G.prices[coin] = p;
+  G.prevPrices[coin] = p;
+}
+function marketTick(){
+  const sk = skillBonus();
+  for(const k of COIN_KEYS){
+    G.prevPrices[k] = G.prices[k];
+    G.trends[k] = clamp(G.trends[k]*.94+(Math.random()-.5)*.016, -.02, .02);
+    const vol = .06 * (1 + sk.priceChange);
+    const change = (Math.random()-.5)*vol + G.trends[k];
+    G.prices[k] = Math.max(.01, G.prices[k]*(1+change));
+    const open = G.prevPrices[k], close = G.prices[k];
+    G.candles[k].push({
+      open, high:Math.max(open,close)*(1+Math.random()*.015),
+      low:Math.min(open,close)*(1-Math.random()*.015), close,
+      volume:20+Math.abs(change)*2000+Math.random()*40
+    });
+    if(G.candles[k].length>60) G.candles[k].shift();
+  }
+}
+
+/* ================================================================
+   TRADING
+================================================================ */
+function buyCoin(qty){
+  qty = Number(qty); if(!isFinite(qty)||qty<=0) return;
+  const coin = G.selectedCoin, cost = qty*G.prices[coin];
+  if(cost > G.usd+1e-9){ addLog("Не хватает USD", "bad"); return; }
+  G.usd -= cost; G.coins[coin] += qty; G.costBasis[coin] += cost;
+  G.avgPrice[coin] = G.costBasis[coin]/G.coins[coin];
+  G.totalTrades++;
+  addLog(`Куплено ${qty.toFixed(2)} ${coin}`, "good");
+  blip(700,.06,.04); updateAll(); save();
+}
+function sellCoin(qty){
+  qty = Number(qty); if(!isFinite(qty)||qty<=0) return;
+  const coin = G.selectedCoin;
+  qty = Math.min(qty, G.coins[coin]);
+  if(qty<=0){ addLog(`Нет ${coin}`, "bad"); return; }
+  const sk = skillBonus();
+  const rev = qty*G.prices[coin]*(1+sk.sellPrice);
+  const basis = qty*(G.avgPrice[coin]||0);
+  G.usd += rev; G.coins[coin] -= qty;
+  G.costBasis[coin] = Math.max(0, G.costBasis[coin]-basis);
+  if(G.coins[coin]<=1e-9){ G.coins[coin]=0; G.costBasis[coin]=0; G.avgPrice[coin]=0; }
+  else G.avgPrice[coin] = G.costBasis[coin]/G.coins[coin];
+  G.totalTrades++;
+  addLog(`Продано ${qty.toFixed(2)} ${coin}`, "good");
+  blip(500,.06,.04); updateAll(); save();
+}
+function doExchange(){
+  const from = $("exFrom").value, to = $("exTo").value, amt = Number($("exAmount").value)||0;
+  if(from===to || amt<=0 || G.coins[from]<amt) return;
+  const out = amt*getExchangeRate(from,to);
+  G.coins[from] -= amt; G.coins[to] += out; G.totalTrades++;
+  addLog(`Обмен ${amt.toFixed(2)} ${from} → ${out.toFixed(4)} ${to}`, "good");
+  blip(700,.08,.04); updateAll(); save();
+}
+
+/* ================================================================
+   EXCHANGE UI
+================================================================ */
+function buildExchangeSelects(){
+  const from = $("exFrom"), to = $("exTo");
+  from.innerHTML = ""; to.innerHTML = "";
+  for(const k of COIN_KEYS){
+    from.innerHTML += `<option value="${k}">${COINS[k].sym} ${k}</option>`;
+    to.innerHTML += `<option value="${k}">${COINS[k].sym} ${k}</option>`;
+  }
+  from.value = "TAP"; to.value = "DGC";
+  from.addEventListener("change", updateExchangePreview);
+  to.addEventListener("change", updateExchangePreview);
+  $("exAmount").addEventListener("input", updateExchangePreview);
+  $("exBtn").addEventListener("click", doExchange);
+}
+function updateExchangePreview(){
+  const from = $("exFrom").value, to = $("exTo").value, amt = Number($("exAmount").value)||0;
+  if(from===to){ $("exOut").value = "разные валюты"; $("exPreview").textContent = "—"; $("exBtn").disabled=true; return; }
+  const rate = getExchangeRate(from,to);
+  const out = amt*rate;
+  $("exOut").value = out.toFixed(4)+" "+to;
+  $("exPreview").textContent = out.toFixed(4)+" "+COINS[to].sym;
+  $("exRate").textContent = "1 "+from+" = "+rate.toFixed(4)+" "+to;
+  let fee = G.exchangeFee * (1 - skillBonus().exchangeFee) * (1 - npcBonus().exchangeFee);
+  $("exFee").textContent = (fee*100).toFixed(1)+"%";
+  const ok = G.coins[from] >= amt && amt>0;
+  $("exBtn").disabled = !ok;
+  $("exBtn").textContent = ok ? `Обменять ${amt.toFixed(2)} ${from}` : `Не хватает ${from}`;
+}
+
+/* ================================================================
+   CHART
+================================================================ */
+function drawChart(){
+  const canvas = $("chart");
+  if(!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if(!rect.width || !canvas.offsetParent) return;
+  const dpr = window.devicePixelRatio||1;
+  if(canvas.width !== Math.round(rect.width*dpr) || canvas.height !== Math.round(rect.height*dpr)){
+    canvas.width = Math.round(rect.width*dpr); canvas.height = Math.round(rect.height*dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const w = rect.width, h = rect.height;
+  const padL=8, padR=52, padT=10, padB=44;
+  const chartW = w-padL-padR, chartH = h-padT-padB;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle="#04080f"; ctx.fillRect(0,0,w,h);
+  const data = G.candles[G.selectedCoin];
+  if(!data || !data.length) return;
+  let min=Infinity, max=-Infinity;
+  for(const c of data){ if(c.low<min) min=c.low; if(c.high>max) max=c.high; }
+  const range = Math.max(.001, max-min);
+  min -= range*.08; max += range*.08;
+  const y = v => padT + (1-(v-min)/(max-min))*chartH;
+  ctx.strokeStyle="rgba(148,163,184,.08)"; ctx.lineWidth=1;
+  ctx.font="9px ui-monospace,monospace"; ctx.fillStyle="rgba(148,163,184,.6)"; ctx.textAlign="left";
+  for(let i=0;i<=4;i++){
+    const price = min+(max-min)*(i/4);
+    const yy = y(price);
+    ctx.beginPath(); ctx.moveTo(padL,yy); ctx.lineTo(w-padR,yy); ctx.stroke();
+    ctx.fillText(price.toFixed(2), w-padR+3, yy+3);
+  }
+  const volMax = Math.max(...data.map(c=>c.volume),1);
+  const volH = chartH*.18, volBase = padT+chartH;
+  const step = chartW/data.length, cw = Math.max(2, step*.68);
+  data.forEach((c,i)=>{
+    const x = padL+i*step+step/2;
+    const up = c.close>=c.open;
+    ctx.fillStyle = up ? "rgba(34,197,94,.35)" : "rgba(239,68,68,.35)";
+    ctx.fillRect(x-cw/2, volBase-(c.volume/volMax)*volH, cw, (c.volume/volMax)*volH);
+  });
+  data.forEach((c,i)=>{
+    const x = padL+i*step+step/2;
+    const up = c.close>=c.open;
+    ctx.strokeStyle = up ? "#22c55e" : "#ef4444";
+    ctx.fillStyle = up ? "#22c55e" : "#ef4444";
+    ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x,y(c.high)); ctx.lineTo(x,y(c.low)); ctx.stroke();
+    const top = y(Math.max(c.open,c.close)), bottom = y(Math.min(c.open,c.close));
+    ctx.fillRect(x-cw/2, top, cw, Math.max(1,bottom-top));
+  });
+  const price = G.prices[G.selectedCoin], lastY = y(price);
+  ctx.setLineDash([3,3]); ctx.strokeStyle = COINS[G.selectedCoin].color;
+  ctx.beginPath(); ctx.moveTo(padL,lastY); ctx.lineTo(w-padR,lastY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = COINS[G.selectedCoin].color;
+  ctx.fillRect(w-padR+2, lastY-8, 50, 16);
+  ctx.fillStyle = "#04080f"; ctx.font = "bold 10px ui-monospace,monospace";
+  ctx.fillText(price.toFixed(2), w-padR+5, lastY+4);
+}
+
+/* ================================================================
+   BUILD UI - HEADER
+================================================================ */
+function updateHeaderStats(){
+  const w = $("hstats");
+  const ww = WEATHER_TYPES[G.weather] || WEATHER_TYPES.clear;
+  const dailyReady = canClaimDaily();
+  const megaActive = G.megaBoss.active;
+  w.innerHTML = `
+    <div class="hpill wallet" id="hWallet"><span class="sym">💰</span><span class="amt">${fmt(G.usd,0)}</span><span class="cap">USD</span></div>
+    ${COIN_KEYS.map(k=>`
+      <div class="hpill wallet ${G.selectedCoin===k?"active":""} ${!isCoinUnlocked(k)?"locked":""}" data-coin="${k}" style="color:${COINS[k].color};${G.selectedCoin===k?"border-color:currentColor":""}">
+        <span class="sym">${COINS[k].sym}</span><span class="amt">${fmt(G.coins[k],G.coins[k]<100?2:0)}</span>
+      </div>`).join("")}
+    <div class="hpill weather" id="hWeather" style="color:${ww.color}"><span class="sym">${ww.icon}</span><span class="cap">${ww.name}</span></div>
+    ${dailyReady?`<div class="hpill daily ready" id="hDaily"><span class="sym">🎁</span><span class="amt">${G.dailyStreak}/7</span></div>`:`<div class="hpill daily" id="hDaily"><span class="sym">🎁</span><span class="cap">${G.dailyStreak}/7</span></div>`}
+    ${megaActive?`<div class="hpill mega"><span class="sym">💀</span><span class="cap">MEGA</span></div>`:""}
+    <div class="hpill profile" id="hProfile"><span class="sym">${G.activeTitle?TITLES.find(t=>t.id===G.activeTitle)?.icon||"👤":"👤"}</span><span class="amt">Lv ${G.playerLevel}</span></div>
+  `;
+  // Bind events
+  document.querySelectorAll(".hpill[data-coin]").forEach(el=>{
+    el.addEventListener("click", ()=>selectCoin(el.dataset.coin));
+  });
+  $("hWeather")?.addEventListener("click", showWeatherModal);
+  $("hDaily")?.addEventListener("click", showDailyModal);
+  $("hProfile")?.addEventListener("click", showProfileModal);
+  $("hWallet")?.addEventListener("click", ()=>toast("Баланс USD"));
+}
+
+/* ================================================================
+   BUILD UI - COIN SELECTOR
+================================================================ */
+function selectCoin(coin){
+  if(!isCoinUnlocked(coin)){ addFeed(`🔒 ${COINS[coin].name} — нужно ${fmt(COINS[coin].unlockAt,0)} хешей`, "fail", "!"); return; }
+  G.selectedCoin = coin;
+  buildCoinSelector(); buildPredictionPanel(); updateHeaderStats(); updateAll();
+}
+function buildCoinSelector(){
+  const c = $("coinSelector");
+  c.innerHTML = "";
+  for(const k of COIN_KEYS){
+    const btn = document.createElement("button");
+    const unlocked = isCoinUnlocked(k);
+    btn.className = "coin-btn" + (G.selectedCoin===k?" active":"") + (unlocked?"":" locked");
+    btn.innerHTML = `<span class="sym">${COINS[k].sym}</span><span class="name">${k}</span>`;
+    btn.title = unlocked ? COINS[k].name : `Нужно ${COINS[k].unlockAt} хешей`;
+    btn.addEventListener("click", ()=>selectCoin(k));
+    c.appendChild(btn);
+  }
+}
+
+/* ================================================================
+   BUILD UI - UPGRADES
+================================================================ */
+function buildUpgrades(){
+  const list = $("upgradeList");
+  list.innerHTML = "";
+  for(const key of Object.keys(G.upgrades)){
+    const u = G.upgrades[key];
+    const card = document.createElement("div");
+    card.className = "upgrade";
+    card.dataset.key = key;
+    card.innerHTML = `
+      <div class="upgrade-icon">${u.icon}</div>
+      <div class="upgrade-main">
+        <div class="upgrade-name"><span>${u.name}</span><span class="lvl" data-lvl>ур.${u.level}</span></div>
+        <div class="upgrade-desc">${u.desc}</div>
+      </div>
+      <button class="upgrade-buy" data-buy="${key}"><span data-cost>0</span><span class="c">USD</span></button>`;
+    list.appendChild(card);
+  }
+  list.addEventListener("click", e=>{
+    const btn = e.target.closest("button[data-buy]");
+    if(btn) buyUpgrade(btn.dataset.buy);
+  });
+}
+function buyUpgrade(key){
+  const u = G.upgrades[key];
+  const cost = getUpgradeCost(key);
+  if(G.usd < cost) { addLog(`Не хватает на ${u.name}`, "bad"); return; }
+  G.usd -= cost; u.level++; G.upgradeBuys++;
+  if(key==="blade"){ G.boostPerTap+=.01; G.boostDecay*=.985; }
+  addLog(`${u.name} → ур.${u.level}`, "good");
+  chime(1200,.15,.05);
+  updateAll(); save();
+}
+function refreshUpgradeCards(){
+  for(const key of Object.keys(G.upgrades)){
+    const u = G.upgrades[key];
+    const cost = getUpgradeCost(key);
+    const card = document.querySelector(`.upgrade[data-key="${key}"]`);
+    if(!card) continue;
+    card.querySelector("[data-lvl]").textContent = "ур."+u.level;
+    card.querySelector("[data-cost]").textContent = fmt(cost,0);
+    const buyBtn = card.querySelector("button[data-buy]");
+    buyBtn.disabled = G.usd < cost;
+    card.classList.toggle("affordable", G.usd >= cost);
+  }
+}
+
+/* ================================================================
+   BUILD UI - SHOP
+================================================================ */
+function buildShop(){
+  const list = $("shopList");
+  list.innerHTML = "";
+  for(const item of SHOP_ITEMS){
+    const bought = !!G.shopBought[item.id];
+    const costKey = Object.keys(item.cost)[0];
+    const costVal = item.cost[costKey];
+    const canAfford = G.coins[costKey] >= costVal;
+    const card = document.createElement("div");
+    card.className = "shop-item" + (bought?" bought":(canAfford?" available":""));
+    card.dataset.id = item.id;
+    card.innerHTML = `
+      <div class="shop-head">
+        <div class="shop-icon">${item.icon}</div>
+        <div class="shop-info"><div class="shop-name">${item.name}</div><div class="shop-desc">${item.desc}</div></div>
+      </div>
+      <button class="shop-buy" data-buy="${item.id}" ${bought?"disabled":""}>
+        ${bought?"✓ Куплено":`<span>${fmt(costVal,0)} ${COINS[costKey].sym} ${costKey}</span><span>Купить</span>`}
+      </button>`;
+    list.appendChild(card);
+  }
+  list.addEventListener("click", e=>{
+    const btn = e.target.closest("button[data-buy]");
+    if(btn) buyShopItem(btn.dataset.buy);
+  });
+}
+function buyShopItem(id){
+  const item = SHOP_ITEMS.find(x=>x.id===id);
+  if(!item || G.shopBought[id]) return;
+  const costKey = Object.keys(item.cost)[0];
+  const costVal = item.cost[costKey];
+  if(G.coins[costKey] < costVal){ addLog(`Не хватает ${costKey}`, "bad"); return; }
+  G.coins[costKey] -= costVal;
+  item.effect(); G.shopBought[id]=true;
+  addLog(`Куплено: ${item.name}`, "good");
+  chime(1600,.2,.05);
+  buildShop(); updateAll(); save();
+}
+function refreshShop(){
+  for(const item of SHOP_ITEMS){
+    const card = document.querySelector(`.shop-item[data-id="${item.id}"]`);
+    if(!card) continue;
+    const bought = !!G.shopBought[item.id];
+    const costKey = Object.keys(item.cost)[0];
+    const costVal = item.cost[costKey];
+    const canAfford = G.coins[costKey] >= costVal;
+    card.classList.toggle("bought", bought);
+    card.classList.toggle("available", !bought && canAfford);
+    const btn = card.querySelector("button[data-buy]");
+    if(!bought){ btn.disabled = !canAfford; btn.innerHTML = `<span>${fmt(costVal,0)} ${COINS[costKey].sym} ${costKey}</span><span>Купить</span>`; }
+  }
+}
+
+/* ================================================================
+   BUILD UI - ACHIEVEMENTS
+================================================================ */
+function buildAchievements(){
+  const list = $("achList");
+  list.innerHTML = "";
+  for(const a of ACHS){
+    const unlocked = !!G.achUnlocked[a.id];
+    const card = document.createElement("div");
+    card.className = "ach" + (unlocked?" unlocked":"");
+    const rewardStr = Object.entries(a.reward).map(([k,v])=>`+${fmt(v,0)} ${k==="USD"?"USD":COINS[k].sym+" "+k}`).join(" ");
+    card.innerHTML = `
+      <div class="ach-icon">${unlocked?a.icon:"🔒"}</div>
+      <div class="ach-info"><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div><div class="ach-reward">${unlocked?"✓ ":""}${rewardStr}</div></div>`;
+    list.appendChild(card);
+  }
+}
+function checkAchievements(){
+  for(const a of ACHS){
+    if(G.achUnlocked[a.id]) continue;
+    if(a.cond()){
+      G.achUnlocked[a.id] = true;
+      for(const [k,v] of Object.entries(a.reward)){
+        if(k==="USD") G.usd += v;
+        else if(COINS[k]) G.coins[k] += v;
+      }
+      addLog(`🏆 ${a.name}`, "warn");
+      addFeed(`🏆 ${a.name}`, "loot", "★");
+      chime(1500,.25,.05);
+      toast(`🏆 ${a.name}`);
+      buildAchievements();
+      buildTitleList();
+      if(a.title) save();
+    }
+  }
+}
+
+/* ================================================================
+   BUILD UI - TITLES
+================================================================ */
+function buildTitleList(){
+  const list = $("titleList");
+  list.innerHTML = "";
+  if(G.activeTitle) list.innerHTML = `<div style="font-size:11px;color:var(--muted);margin-bottom:10px">Активный: <b style="color:var(--gold)">${TITLES.find(t=>t.id===G.activeTitle)?.name}</b> (клик по нему снимет)</div>`;
+  for(const t of TITLES){
+    const owned = !!G.achUnlocked[t.id];
+    const active = G.activeTitle === t.id;
+    const el = document.createElement("div");
+    el.className = "ach" + (owned?" unlocked":"");
+    el.style.cursor = owned?"pointer":"default";
+    el.innerHTML = `
+      <div class="ach-icon">${owned?t.icon:"🔒"}</div>
+      <div class="ach-info"><div class="ach-name">${t.name}</div><div class="ach-desc">${active?"✓ Активен":"Нажми чтобы выбрать"}</div></div>`;
+    if(owned) el.addEventListener("click", ()=>setActiveTitle(t.id));
+    list.appendChild(el);
+  }
+}
+
+/* ================================================================
+   BUILD UI - QUESTS
+================================================================ */
+function buildQuests(){
+  const list = $("questList");
+  list.innerHTML = "";
+  for(const q of G.quests){
+    const prog = Math.min(q.getProgress(), q.target);
+    const done = prog >= q.target;
+    const card = document.createElement("div");
+    card.className = "quest" + (q.claimed?" done":"");
+    card.innerHTML = `
+      <div class="quest-icon">${q.icon}</div>
+      <div class="quest-main">
+        <div class="quest-text">${q.text}</div>
+        <div class="quest-progress">${prog} / ${q.target} · награда $${q.reward.usd}</div>
+        <div class="quest-bar"><div class="quest-bar-fill" style="width:${(prog/q.target*100).toFixed(1)}%"></div></div>
+      </div>
+      ${q.claimed?`<div class="quest-reward">✓</div>`:`<button class="quest-claim" data-claim="${q.id}" ${done?"":"disabled"}>Забрать</button>`}`;
+    list.appendChild(card);
+  }
+  list.querySelectorAll("[data-claim]").forEach(btn=>{
+    btn.addEventListener("click", ()=>claimQuest(btn.dataset.claim));
+  });
+}
+
+/* ================================================================
+   BUILD UI - CAMPAIGN
+================================================================ */
+function buildCampaign(){
+  const list = $("campaignList");
+  list.innerHTML = "";
+  MISSIONS.forEach((m, i) => {
+    const isDone = i < G.missionIndex;
+    const isActive = i === G.missionIndex;
+    const isLocked = i > G.missionIndex;
+    const card = document.createElement("div");
+    card.className = "mission" + (isDone?" done":"") + (isActive?" active":"") + (isLocked?" locked":"");
+    const rewards = Object.entries(m.reward).map(([k,v])=>`${fmt(v,0)} ${k==="usd"?"$":COINS[k]?.sym+" "+k}`).join(" · ");
+    card.innerHTML = `
+      <div class="mission-head">
+        <div>
+          <div class="mission-num">МИССИЯ ${i+1}${isDone?" · ✓":""}${isLocked?" · 🔒":""}</div>
+          <div class="mission-title">${m.title}</div>
+        </div>
+        <div class="mission-reward">+${rewards}</div>
+      </div>
+      ${isActive || isDone ? `<div class="mission-story">${m.story}</div>` : ""}
+      ${isActive ? `<div class="mission-obj">Цель: <b>${m.obj}</b></div>` : ""}`;
+    list.appendChild(card);
+  });
+}
+
+/* ================================================================
+   BUILD UI - NPCS
+================================================================ */
+function buildNpcs(){
+  const list = $("npcList");
+  list.innerHTML = "";
+  for(const npc of NPCS){
+    const trust = G.npcTrust[npc.id] || 0;
+    const maxTrust = npc.quests.length;
+    const nextQ = trust < maxTrust ? npc.quests[trust] : null;
+    const card = document.createElement("div");
+    card.className = "npc-card";
+    card.innerHTML = `
+      <div class="npc-head">
+        <div class="npc-avatar">${npc.icon}</div>
+        <div class="npc-info">
+          <div class="npc-name">${npc.name}</div>
+          <div class="npc-role">${npc.role}</div>
+          <div class="npc-trust">${Array.from({length:maxTrust},(_,i)=>`<span class="npc-star${i<trust?" on":""}">★</span>`).join("")}</div>
+        </div>
+      </div>
+      ${nextQ ? `
+        <div class="npc-quest">📋 ${nextQ.text}<br><span style="color:var(--gold);font-weight:800">Награда: ${nextQ.reward}</span></div>
+        <button class="npc-btn" data-npc="${npc.id}" ${nextQ.check()?"":"disabled"}>${nextQ.check()?"Забрать":"Не готово"}</button>
+      ` : `<div class="npc-quest" style="color:var(--green)">✓ Максимальное доверие</div>`}`;
+    list.appendChild(card);
+  }
+  list.querySelectorAll("[data-npc]").forEach(btn=>{
+    btn.addEventListener("click", ()=>doNpcQuest(btn.dataset.npc));
+  });
+}
+
+/* ================================================================
+   BUILD UI - SKILLS
+================================================================ */
+function buildSkillBranches(){
+  const el = $("skPoints");
+  if(el) el.textContent = G.skillPoints;
+  $("skLevel").textContent = G.playerLevel;
+  const needed = Math.floor(100 * Math.pow(G.playerLevel, 2.5));
+  $("skXP").textContent = `${fmt(G.playerXP,0)} / ${fmt(needed,0)} XP`;
+  $("skXPBar").style.width = Math.min(100, G.playerXP/needed*100)+"%";
+
+  const container = $("skillBranches");
+  container.innerHTML = "";
+  const branches = [
+    {id:"miner",name:"⛏️ Майнер",skills:["m1","m2","m3","m4","m5"]},
+    {id:"trader",name:"💱 Трейдер",skills:["t1","t2","t3","t4","t5"]},
+    {id:"engineer",name:"🔧 Инженер",skills:["e1","e2","e3","e4","e5"]}
+  ];
+  for(const br of branches){
+    const div = document.createElement("div");
+    div.className = "branch "+br.id;
+    div.innerHTML = `<h3>${br.name}</h3>`;
+    for(const skId of br.skills){
+      const sk = SKILLS[skId];
+      const owned = !!G.skills[skId];
+      const canBuy = !owned && (!sk.req || G.skills[sk.req]) && G.skillPoints >= sk.cost;
+      const locked = !owned && sk.req && !G.skills[sk.req];
+      const skEl = document.createElement("div");
+      skEl.className = "skill" + (owned?" unlocked":(locked?" locked":""));
+      skEl.innerHTML = `
+        <div class="skill-head"><span class="skill-name">${sk.name}</span><span class="skill-cost">${owned?"✓":sk.cost+" SP"}</span></div>
+        <div class="skill-desc">${sk.desc}</div>
+        ${!owned ? `<button class="skill-btn" data-skill="${skId}" ${canBuy?"":"disabled"}>${locked?"🔒 Требуется пред.":(G.skillPoints<sk.cost?"Мало очков":"Изучить")}</button>` : ""}`;
+      div.appendChild(skEl);
+    }
+    container.appendChild(div);
+  }
+  container.querySelectorAll("[data-skill]").forEach(btn=>{
+    btn.addEventListener("click", ()=>buySkill(btn.dataset.skill));
+  });
+}
+
+/* ================================================================
+   BUILD UI - FARM
+================================================================ */
+function buildFarm(){
+  const grid = $("rigGrid");
+  const tag = $("farmTag");
+  tag.textContent = `${G.rigs.length}/${MAX_RIGS}`;
+  grid.innerHTML = "";
+
+  for(let i=0;i<G.rigs.length;i++){
+    const rig = G.rigs[i];
+    const card = document.createElement("div");
+    card.className = "rig";
+    const coinOpts = COIN_KEYS.map(k => 
+      `<option value="${k}" ${rig.coin===k?"selected":""} ${!isCoinUnlocked(k)?"disabled":""}>${COINS[k].sym} ${k}${!isCoinUnlocked(k)?" 🔒":""}</option>`
+    ).join("");
+    card.innerHTML = `
+      <div class="rig-head">
+        <div class="rig-icon">🖥️</div>
+        <div class="rig-info">
+          <div class="rig-name">Риг #${i+1} · ур.${rig.level}</div>
+          <div class="rig-stat">${rigHash(rig).toFixed(1)} хеш/сек</div>
+        </div>
+      </div>
+      <select class="rig-coin" data-rig-coin="${i}">${coinOpts}</select>
+      <div class="rig-actions">
+        <button class="rig-btn up" data-rig-up="${i}" ${G.usd>=getRigUpgradeCost(rig)?"":"disabled"}>⬆ $${getRigUpgradeCost(rig)}</button>
+      </div>`;
+    grid.appendChild(card);
+  }
+
+  if(G.rigs.length < MAX_RIGS){
+    const cost = getRigCost();
+    const card = document.createElement("div");
+    card.className = "rig empty" + (G.usd>=cost?" buyable":"");
+    card.innerHTML = `
+      <div class="rig-head">
+        <div class="rig-icon">➕</div>
+        <div class="rig-info">
+          <div class="rig-name">Пустой слот</div>
+          <div class="rig-stat">Купить риг</div>
+        </div>
+      </div>
+      <div class="rig-actions">
+        <button class="rig-btn buy" data-buy-rig="1" ${G.usd>=cost?"":"disabled"}>Купить за $${fmt(cost,0)}</button>
+      </div>`;
+    grid.appendChild(card);
+  }
+
+  grid.querySelectorAll("[data-buy-rig]").forEach(b=>b.addEventListener("click", buyRig));
+  grid.querySelectorAll("[data-rig-up]").forEach(b=>b.addEventListener("click", ()=>upgradeRig(parseInt(b.dataset.rigUp))));
+  grid.querySelectorAll("[data-rig-coin]").forEach(s=>s.addEventListener("change", ()=>setRigCoin(parseInt(s.dataset.rigCoin), s.value)));
+}
+
+/* ================================================================
+   BUILD UI - CARDS
+================================================================ */
+function buildCardGrid(){
+  const grid = $("cardGrid");
+  if(!grid) return;
+  grid.innerHTML = "";
+  $("dustCount").textContent = G.dust;
+  for(const card of CARDS){
+    const count = G.cards[card.id] || 0;
+    const owned = count > 0;
+    const el = document.createElement("div");
+    el.className = `card ${card.element} ${card.rarity} ${owned?"owned":"not-owned"}`;
+    el.innerHTML = `
+      ${owned?`<div class="card-count">×${count}</div>`:""}
+      <div class="card-sym">${card.sym}</div>
+      <div>
+        <div class="card-name">${owned?card.name:"???"}</div>
+        <div class="card-rarity">${card.rarity}</div>
+      </div>`;
+    grid.appendChild(el);
+  }
+}
+
+function craftCard(){
+  if(G.dust < 50) { addLog("Нужно 50 пыли", "bad"); return; }
+  G.dust -= 50;
+  const pool = CARDS.filter(c => !G.cards[c.id]);
+  const card = pool.length ? pick(pool) : pick(CARDS);
+  addCard(card.id);
+  addFeed(`🎴 Крафт: ${card.sym} ${card.name}`, "loot", "★");
+  chime(1300,.2,.05);
+  updateAll(); save();
+}
+
+/* ================================================================
+   BUILD UI - LOOTBOXES
+================================================================ */
+function buildLootGrid(){
+  const grid = $("lootGrid");
+  if(!grid) return;
+  grid.innerHTML = "";
+  const icons = {common:"📦",rare:"🎁",epic:"💎",legendary:"👑"};
+  const colors = {common:"#94a3b8",rare:"#22d3ee",epic:"#a78bfa",legendary:"#fbbf24"};
+  for(const r of RARITY_ORDER){
+    const count = G.lootBoxes[r] || 0;
+    const card = document.createElement("div");
+    card.className = "loot-box " + r + (count===0?" empty":"");
+    card.style.cssText = `background:linear-gradient(180deg,rgba(20,28,45,.92),rgba(12,17,30,.92));border:1px solid ${colors[r]}66;border-radius:10px;padding:11px;text-align:center;cursor:${count>0?"pointer":"not-allowed"};transition:.15s`;
+    card.innerHTML = `
+      <div style="font-size:30px;filter:drop-shadow(0 0 10px ${colors[r]});margin-bottom:6px">${icons[r]}</div>
+      <div style="font-size:11px;font-weight:800;color:${colors[r]}">${r.charAt(0).toUpperCase()+r.slice(1)}</div>
+      <div style="font-size:9.5px;color:var(--muted)">×${count}</div>`;
+    if(count > 0) card.addEventListener("click", ()=>openLootBox(r));
+    grid.appendChild(card);
+  }
+}
+
+function showLootModal(rarity, rewards){
+  const colors = {common:"#94a3b8",rare:"#22d3ee",epic:"#a78bfa",legendary:"#fbbf24"};
+  showModal(`
+    <div class="loot-open">
+      <div class="rarity" style="color:${colors[rarity]}">${rarity.toUpperCase()}</div>
+      <div class="big-icon" style="color:${colors[rarity]}">📦</div>
+      <div class="reward">${rewards.join(" · ")}</div>
+      <div class="reward-desc">Открыт ${rarity} лутбокс</div>
+      <button class="choice-btn" style="text-align:center;width:100%" onclick="hideModal()">Забрать</button>
+    </div>`);
+  chime(1500,.2,.06);
+}
+
+/* ================================================================
+   BUILD UI - PRESTIGE
+================================================================ */
+function buildPrestige(){
+  const panel = $("prestigePanel");
+  const mult = (prestigeMult()*100-100).toFixed(0);
+  const hashes = getPrestigeHashes();
+  panel.innerHTML = `
+    <div style="background:linear-gradient(135deg,rgba(251,191,36,.12),rgba(236,72,153,.12));border:1px solid rgba(251,191,36,.5);border-radius:14px;padding:16px;text-align:center;margin-bottom:14px">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:800">Уровень престижа</div>
+      <div style="font-size:38px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums">${G.prestige.level}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">+${mult}% ко всему · ${G.prestige.hashes} ⭐ доступно</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5">Престиж сбрасывает прогресс, но даёт постоянный множитель и звёзды для перков.</div>
+      <button style="width:100%;margin-top:12px;padding:12px;background:linear-gradient(135deg,var(--gold),var(--orange));color:#0a0e1a;border:none;border-radius:10px;font-size:13px;font-weight:900;cursor:pointer;font-family:inherit" id="doPrestigeBtn" ${canPrestige()?"":"disabled"} style="opacity:${canPrestige()?1:.5}">
+        ${canPrestige() ? `🌟 ПРЕСТИЖ (+${hashes} ⭐)` : `Нужно 100 000 хешей`}
+      </button>
+    </div>
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Перки</div>
+    <div style="display:grid;gap:6px">
+      ${PRESTIGE_PERKS.map(p=>{
+        const cur = perkLevel(p.id);
+        const owned = cur >= p.max;
+        const canBuy = !owned && G.prestige.hashes >= p.cost;
+        return `<div class="perk" style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:9px;padding:9px 11px;display:flex;gap:8px;align-items:center;${owned?"opacity:.5":""}">
+          <div style="width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:15px;background:linear-gradient(135deg,rgba(251,191,36,.2),rgba(236,72,153,.2));border:1px solid var(--line)">${p.icon}</div>
+          <div style="flex:1;min-width:0"><div style="font-size:11.5px;font-weight:800">${p.name} ${cur}/${p.max}</div><div style="font-size:9.5px;color:var(--muted)">${p.desc}</div></div>
+          <button data-perk="${p.id}" ${canBuy?"":"disabled"} style="background:linear-gradient(135deg,var(--gold),var(--orange));color:#0a0e1a;border:none;border-radius:6px;padding:5px 9px;font-size:9.5px;font-weight:900;cursor:pointer;font-family:inherit;${canBuy?"":"opacity:.4"}">${owned?"✓":p.cost+" ⭐"}</button>
+        </div>`;
+      }).join("")}
+    </div>`;
+  $("doPrestigeBtn")?.addEventListener("click", doPrestige);
+  panel.querySelectorAll("[data-perk]").forEach(btn=>{
+    btn.addEventListener("click", ()=>buyPerk(btn.dataset.perk));
+  });
+}
+
+/* ================================================================
+   BUILD UI - PVP
+================================================================ */
+function buildPvp(){
+  const arena = $("pvpArena");
+  if(G.pvp.active){
+    const opp = PVP_BOTS[G.pvp.opponent];
+    const total = G.pvp.myHashes + G.pvp.enemyHashes + 1;
+    arena.innerHTML = `
+      <div class="pvp-duel">
+        <div class="pvp-duel-head">
+          <div style="font-size:14px;font-weight:900">⚔️ Дуэль на $${G.pvp.bet}</div>
+          <div class="pvp-timer">${G.pvp.timer.toFixed(1)}s</div>
+        </div>
+        <div class="pvp-duel-vs">
+          <div class="pvp-side"><div style="font-size:22px">👤</div><div class="pvp-side-name">Ты</div><div class="pvp-side-hash">${Math.floor(G.pvp.myHashes)}</div></div>
+          <div class="pvp-vs-badge">VS</div>
+          <div class="pvp-side"><div style="font-size:22px">${opp.emoji}</div><div class="pvp-side-name">${opp.name}</div><div class="pvp-side-hash" style="color:var(--red)">${Math.floor(G.pvp.enemyHashes)}</div></div>
+        </div>
+        <div class="pvp-bar">
+          <div class="pvp-bar-me" style="width:${G.pvp.myHashes/total*100}%"></div>
+          <div class="pvp-bar-enemy" style="width:${G.pvp.enemyHashes/total*100}%"></div>
+        </div>
+        <div style="text-align:center;font-size:10.5px;color:var(--muted);margin-top:8px">Тапай кулер — каждый тап даёт +1 хеш в дуэли</div>
+        <button class="pvp-close" onclick="cancelPvp()">Отменить (вернуть ставку)</button>
+      </div>`;
+  } else {
+    arena.innerHTML = `
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Выбери противника и победи его за 30 секунд, тапая кулер. Победитель забирает ставку x2.</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">
+        <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:9px;padding:8px;text-align:center"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;font-weight:800">Побед</div><div style="font-size:18px;font-weight:900;color:var(--green)">${G.pvpWins}</div></div>
+        <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:9px;padding:8px;text-align:center"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;font-weight:800">Поражений</div><div style="font-size:18px;font-weight:900;color:var(--red)">${G.pvpLosses}</div></div>
+        <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:9px;padding:8px;text-align:center"><div style="font-size:9px;color:var(--muted);text-transform:uppercase;font-weight:800">Winrate</div><div style="font-size:18px;font-weight:900;color:var(--cyan)">${G.pvpWins+G.pvpLosses>0?Math.round(G.pvpWins/(G.pvpWins+G.pvpLosses)*100):0}%</div></div>
+      </div>
+      <div class="pvp-opponents">
+        ${PVP_BOTS.map((b,i)=>`
+          <div class="pvp-opp" data-pvp="${i}">
+            <div class="pvp-opp-icon">${b.emoji}</div>
+            <div class="pvp-opp-name">${b.name}</div>
+            <div class="pvp-opp-hash">${b.hash} хеш/сек</div>
+            <div class="pvp-opp-bet">Мин. $${b.minBet}</div>
+          </div>
+        `).join("")}
+      </div>`;
+    arena.querySelectorAll("[data-pvp]").forEach(el=>{
+      el.addEventListener("click", ()=>startPvp(parseInt(el.dataset.pvp)));
+    });
+  }
+}
+
+/* ================================================================
+   MODALS - WEATHER, DAILY, PROFILE
+================================================================ */
+function showWeatherModal(){
+  const w = WEATHER_TYPES[G.weather] || WEATHER_TYPES.clear;
+  const endsIn = Math.max(0, Math.floor((G.weatherEndsAt - Date.now())/60000));
+  showModal(`
+    <div class="modal-head">
+      <div class="modal-icon" style="color:${w.color}">${w.icon}</div>
+      <div><div class="modal-title">${w.name}</div><div style="font-size:11px;color:var(--muted)">Закончится через ~${endsIn} мин</div></div>
+    </div>
+    <div class="modal-desc">Текущая погода влияет на майнинг:</div>
+    <div style="display:grid;gap:6px;font-size:12px">
+      ${w.hashRate?`<div>⚡ Хешрейт: <b style="color:${w.hashRate>0?'var(--green)':'var(--red)'}">${w.hashRate>0?"+":""}${(w.hashRate*100).toFixed(0)}%</b></div>`:""}
+      ${w.heat?`<div>🌡️ Нагрев: <b style="color:${w.heat>0?'var(--red)':'var(--green)'}">${w.heat>0?"+":""}${(w.heat*100).toFixed(0)}%</b></div>`:""}
+      ${w.crit?`<div>⚡ Крит: <b style="color:var(--gold)">+${w.crit}%</b></div>`:""}
+      ${w.chanceMod?`<div>🎯 Шанс: <b style="color:var(--red)">${(w.chanceMod*100).toFixed(0)}%</b></div>`:""}
+      ${!w.hashRate && !w.heat && !w.crit && !w.chanceMod ? `<div style="color:var(--muted)">Нейтральная погода</div>`:""}
+    </div>
+    <button class="choice-btn" style="text-align:center;width:100%;margin-top:14px" onclick="hideModal()">Закрыть</button>`);
+}
+
+function buildDailyModal(){
+  const days = [1,2,3,4,5,6,7];
+  const todayDay = Math.min(7, G.dailyStreak + 1);
+  const canClaim = canClaimDaily();
+  const rewards = days.map(d => getDailyReward(d));
+  showModal(`
+    <div class="modal-head">
+      <div class="modal-icon" style="color:var(--pink)">🎁</div>
+      <div><div class="modal-title">Ежедневная награда</div><div style="font-size:11px;color:var(--muted)">Серия входов</div></div>
+    </div>
+    <div class="daily-grid">
+      ${days.map((d,i)=>{
+        const isClaimed = i < G.dailyStreak;
+        const isToday = i === G.dailyStreak;
+        const r = rewards[i];
+        return `<div class="daily-day ${isClaimed?"claimed":""} ${isToday&&canClaim?"today":""}">
+          <div class="daily-day-num">День ${d}</div>
+          <div class="daily-day-icon">${isClaimed?"✅":(r.loot?"📦":r.dust?"💎":"💰")}</div>
+          <div class="daily-day-reward">${r.usd?`$${r.usd}`:""}${r.dust?" +п":""}</div>
+        </div>`;
+      }).join("")}
+    </div>
+    <div class="daily-streak">
+      <div class="num">${G.dailyStreak} / 7</div>
+      <div class="lbl">Текущая серия</div>
+    </div>
+    ${canClaim ? `<button class="choice-btn" style="text-align:center;width:100%;margin-top:12px;background:linear-gradient(135deg,#be185d,#a21caf);border:none;color:#fff;font-weight:900" id="claimDailyBtn">Забрать день ${todayDay}</button>` : `<div style="text-align:center;color:var(--muted);font-size:12px;margin-top:12px">Возвращайся завтра!</div>`}`);
+  $("claimDailyBtn")?.addEventListener("click", ()=>{ claimDaily(); });
+}
+
+function showDailyModal(){ buildDailyModal(); }
+
+function showProfileModal(){
+  const title = G.activeTitle ? TITLES.find(t=>t.id===G.activeTitle) : null;
+  const ww = WEATHER_TYPES[G.weather];
+  showModal(`
+    <div class="modal-head">
+      <div class="modal-icon" style="color:var(--cyan)">👤</div>
+      <div>
+        <div class="modal-title">${title?title.name:"Игрок"}</div>
+        <div style="font-size:11px;color:var(--muted)">Уровень ${G.playerLevel} · ${fmt(G.playerXP,0)} XP</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px">
+      <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:8px"><div style="color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800">Всего хешей</div><div style="font-size:15px;font-weight:900">${fmt(G.totalHashes,0)}</div></div>
+      <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:8px"><div style="color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800">Тапов</div><div style="font-size:15px;font-weight:900">${fmt(G.tapCount,0)}</div></div>
+      <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:8px"><div style="color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800">Боссов убито</div><div style="font-size:15px;font-weight:900">${G.bossKills}</div></div>
+      <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:8px"><div style="color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800">PvP</div><div style="font-size:15px;font-weight:900">${G.pvpWins}W / ${G.pvpLosses}L</div></div>
+      <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:8px"><div style="color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800">Золотых тапов</div><div style="font-size:15px;font-weight:900">${G.goldenTaps}</div></div>
+      <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:8px"><div style="color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800">Престижей</div><div style="font-size:15px;font-weight:900">${G.prestige.level}</div></div>
+      <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:8px"><div style="color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800">Карт</div><div style="font-size:15px;font-weight:900">${Object.keys(G.cards).filter(k=>G.cards[k]>0).length}/${CARDS.length}</div></div>
+      <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:8px"><div style="color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800">Погода</div><div style="font-size:15px;font-weight:900">${ww.icon} ${ww.name}</div></div>
+    </div>
+    ${title ? `<div style="margin-top:12px;text-align:center"><button class="choice-btn" style="text-align:center;width:100%" onclick="setActiveTitle('${G.activeTitle}');hideModal()">Снять титул</button></div>`:""}
+    <button class="choice-btn" style="text-align:center;width:100%;margin-top:10px" onclick="hideModal()">Закрыть</button>`);
+}
+
+/* ================================================================
+   MODALS - EVENTS, OFFLINE, LEVELUP
+================================================================ */
+function trySpawnEvent(){
+  if(G.currentEvent || G.currentModal) return;
+  if(G.boss.active || G.megaBoss.active) return;
+  const ev = pick(EVENTS);
+  G.currentEvent = ev;
+  G.eventTimer = 15;
+  showModal(`
+    <div class="modal-head">
+      <div class="modal-icon" style="color:${ev.color}">${ev.icon}</div>
+      <div class="modal-title">${ev.title}</div>
+    </div>
+    <div class="modal-timer">Осталось: <span id="evTime">15.0s</span></div>
+    <div class="modal-timer-bar"><div class="modal-timer-fill" id="evBar" style="width:100%;background:linear-gradient(90deg,${ev.color},#ef4444)"></div></div>
+    <div class="modal-desc">${ev.desc}</div>
+    <div class="modal-choices">
+      ${ev.choices.map((c,i)=>`<button class="choice-btn" data-choice="${i}">${c.label}<div class="choice-sub">${c.sub}</div></button>`).join("")}
+    </div>`,
+    () => { if(G.currentEvent) cancelEvent(); }
+  );
+  $("modalContent").querySelectorAll("[data-choice]").forEach(btn=>{
+    btn.addEventListener("click", ()=>resolveEvent(parseInt(btn.dataset.choice)));
+  });
+  addFeed(`🎲 ${ev.title}`, "event", "!");
+  blip(900,.1,.05);
+}
+
+function resolveEvent(idx){
+  if(!G.currentEvent) return;
+  const ev = G.currentEvent;
+  const choice = ev.choices[idx];
+  if(choice){
+    const res = choice.effect();
+    if(res){
+      addLog(res.log, res.cls);
+      addFeed(`${ev.icon} ${res.log}`, res.cls==="good"?"success":"system", "→");
+    }
+  }
+  G.eventsHandled++;
+  G.currentEvent = null;
+  hideModal();
+  G.eventCooldown = perkLevel("p_event") ? 30 + Math.random()*15 : 60 + Math.random()*30;
+  updateAll();
+}
+
+function cancelEvent(){
+  if(!G.currentEvent) return;
+  addLog("Событие пропущено", "warn");
+  G.currentEvent = null;
+  G.eventCooldown = 60 + Math.random()*30;
+}
+
+function showOfflineModal(seconds, earnedUSD, earnedCoin, coin){
+  const mins = Math.floor(seconds/60);
+  showModal(`
+    <div class="modal-head">
+      <div class="modal-icon" style="color:var(--gold)">💤</div>
+      <div><div class="modal-title">С возвращением!</div><div style="font-size:11px;color:var(--muted)">Тебя не было ${mins} мин</div></div>
+    </div>
+    <div class="modal-desc">Пока тебя не было, риги и кулер работали на 20% мощности:</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
+      <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center">
+        <div style="color:var(--muted);font-size:10px;text-transform:uppercase;font-weight:800">Добыто USD</div>
+        <div style="font-size:20px;font-weight:900;color:var(--gold)">+$${fmt(earnedUSD,0)}</div>
+      </div>
+      <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center">
+        <div style="color:var(--muted);font-size:10px;text-transform:uppercase;font-weight:800">${coin}</div>
+        <div style="font-size:20px;font-weight:900;color:${COINS[coin].color}">+${fmt(earnedCoin,2)}</div>
+      </div>
+    </div>
+    <button class="choice-btn" style="text-align:center;width:100%" onclick="hideModal()">Забрать</button>`);
+  chime(1400,.2,.06);
+}
+
+/* ================================================================
+   UPDATE ALL
+================================================================ */
+function updateAll(){
+  // Header
+  updateHeaderStats();
+  // Cooler
+  $("sRate").textContent = getEffectiveRate().toFixed(1);
+  $("sChance").textContent = (getChance()*100).toFixed(1)+"%";
+  $("sReward").textContent = getReward().toFixed(1);
+  $("boostVal").textContent = Math.round(G.boost*100)+"%";
+  $("boostBar").style.width = (G.boost*100).toFixed(1)+"%";
+  $("heatVal").textContent = Math.round(G.heat)+"%";
+  $("heatBar").style.width = Math.round(G.heat)+"%";
+  $("heatGauge").classList.toggle("overheated", G.overheated);
+  coolerStage.classList.toggle("overheated", G.overheated);
+  overheatBadge.classList.toggle("show", G.overheated);
+  const tag = $("coolerTag");
+  if(G.megaBoss.active) tag.textContent = "MEGA";
+  else if(G.boss.active) tag.textContent = "BOSS";
+  else if(G.overheated) tag.textContent = "Overheat";
+  else if(G.boost>.5) tag.textContent = "Boosting";
+  else if(G.boost>.1) tag.textContent = "Active";
+  else tag.textContent = "Idle";
+  // Market
+  const coin = G.selectedCoin;
+  $("marketTag").textContent = coin;
+  $("mineTag").textContent = COINS[coin].name;
+  $("priceBig").textContent = G.prices[coin].toFixed(2);
+  $("priceBig").style.color = COINS[coin].color;
+  const changePct = (G.prices[coin]/G.prevPrices[coin]-1)*100;
+  const chEl = $("priceChange");
+  chEl.textContent = (changePct>=0?"+":"")+changePct.toFixed(2)+"%";
+  chEl.className = "price-change "+(changePct>=0?"up":"down");
+  $("hHoldings").textContent = fmt(G.coins[coin],2);
+  $("hAvg").textContent = G.avgPrice[coin] ? G.avgPrice[coin].toFixed(2) : "—";
+  const pnl = G.coins[coin]*G.prices[coin] - G.costBasis[coin];
+  const pnlEl = $("hPnl");
+  pnlEl.textContent = (pnl>=0?"+":"")+fmt(pnl,1);
+  pnlEl.style.color = pnl>=0 ? "var(--green)" : "var(--red)";
+  // Refresh cards if visible
+  if($("tab-upgrades").classList.contains("active")){
+    refreshUpgradeCards();
+    // Farm refresh is heavy; only refresh buttons
+    document.querySelectorAll("[data-rig-up]").forEach(b=>{
+      const idx = parseInt(b.dataset.rigUp);
+      const rig = G.rigs[idx];
+      if(rig) b.disabled = G.usd < getRigUpgradeCost(rig);
+    });
+    document.querySelectorAll("[data-buy-rig]").forEach(b=>{
+      b.disabled = G.usd < getRigCost();
+      b.textContent = `Купить за $${fmt(getRigCost(),0)}`;
+    });
+  }
+  if($("tab-shop").classList.contains("active")) refreshShop();
+  if($("tab-exchange").classList.contains("active")) updateExchangePreview();
+}
+
+/* ================================================================
+   BLADES ANIMATION
+================================================================ */
+let bladeAngle = 0;
+function tickBlades(dt){
+  const rate = getEffectiveRate();
+  const speed = 100 + rate*10 + G.boost*900;
+  bladeAngle = (bladeAngle + speed*dt) % 360;
+  const el = $("bladesGroup");
+  if(el) el.setAttribute("transform", `rotate(${bladeAngle.toFixed(2)})`);
+}
+
+/* ================================================================
+   MAIN LOOP
+================================================================ */
+let lastFrame = performance.now();
+let marketAcc=0, saveAcc=0, chartAcc=0, uiAcc=0, achAcc=0, questAcc=0, missionAcc=0, weatherAcc=0;
+
+function gameLoop(now){
+  const dt = Math.min(.1, (now-lastFrame)/1000);
+  lastFrame = now;
+
+  // Boost decay
+  G.boost = Math.max(0, G.boost - G.boostDecay*dt);
+  // Combo timer
+  if(G.comboTimer>0){ G.comboTimer-=dt; if(G.comboTimer<=0){ G.combo=0; comboBadge.classList.remove("show"); } }
+
+  // Heat
+  G.heat = clamp(G.heat + getHeatGain(G.selectedCoin)*dt - 18*dt, 0, 100);
+  if(G.overheated && G.heat<35){ G.overheated=false; addFeed("❄️ Кулер остыл", "success", "✓"); }
+
+  // Hash production (only when no blocking modal)
+  if(!G.currentModal && !G.currentEvent){
+    const coin = G.selectedCoin;
+    if(isCoinUnlocked(coin)){
+      G.hashAcc += getEffectiveRate()*dt;
+      const att = Math.floor(G.hashAcc);
+      G.hashAcc -= att;
+      if(att>0){
+        if(att<=8) processAttempts(coin, att, true);
+        else { processAttempts(coin, 8, true); processAttempts(coin, att-8, false); }
+      }
+    }
+    // Rig hashes go to their assigned coins
+    for(const rig of G.rigs){
+      const rigCoin = rig.coin;
+      if(!isCoinUnlocked(rigCoin)) continue;
+      const h = rigHash(rig) * dt;
+      G.hashAcc_rig = (G.hashAcc_rig||0) + h;
+      // Simpler: directly add hashes as attempts (1 per 5 hashes)
+      // Actually let rigs generate their own attempts
+    }
+  }
+
+  // Auto-tap
+  if(G.flags.neuralLink){
+    G.autoTapTimer = (G.autoTapTimer||0) + dt;
+    if(G.autoTapTimer >= .5){
+      G.autoTapTimer = 0;
+      G.tapCount++;
+      G.combo = Math.min(25, G.combo+1); G.comboTimer = .9;
+      const comboMult = 1+Math.min(G.combo,25)*.04;
+      const bladeMult = Math.pow(G.upgrades.blade.level,1.15);
+      const tapHashes = Math.floor(2*bladeMult*comboMult*.5);
+      processAttempts(G.selectedCoin, tapHashes, false);
+    }
+  }
+
+  tickBlades(dt);
+
+  // Boss
+  if(G.boss.active){
+    const type = BOSS_TYPES.find(t=>t.id===G.boss.type);
+    G.boss.timer -= dt;
+    // Regen
+    if(type.regen && G.boss.hp < G.boss.maxHp) G.boss.hp = Math.min(G.boss.maxHp, G.boss.hp + G.boss.maxHp*type.regen*dt);
+    $("bossTimer").textContent = Math.max(0,G.boss.timer).toFixed(1)+"s";
+    $("bossHpFill").style.width = Math.max(0, G.boss.hp/G.boss.maxHp*100)+"%";
+    $("bossHpText").textContent = `${Math.max(0,Math.floor(G.boss.hp))}/${Math.floor(G.boss.maxHp)}`;
+    if(G.boss.timer <= 0) bossEscape();
+  }
+
+  // Mega boss
+  updateMegaBoss(dt);
+
+  // PvP
+  if(G.pvp.active){
+    updatePvp(dt);
+    // My hashes = current rate * dt + taps
+    G.pvp.myHashes += getEffectiveRate() * dt * .5;
+  }
+
+  // Event cooldown
+  if(!G.currentEvent && !G.currentModal){
+    G.eventCooldown -= dt;
+    if(G.eventCooldown <= 0) trySpawnEvent();
+  } else if(G.currentEvent){
+    G.eventTimer -= dt;
+    const t = Math.max(0, G.eventTimer);
+    const el = $("evTime"), bar = $("evBar");
+    if(el) el.textContent = t.toFixed(1)+"s";
+    if(bar) bar.style.width = (t/15*100)+"%";
+    if(G.eventTimer <= 0) { hideModal(); cancelEvent(); }
+  }
+
+  // Golden tap
+  if(G.goldenTap.active){
+    G.goldenTap.timer -= dt;
+    if(G.goldenTap.timer <= 0 && G.goldenTap.el){ G.goldenTap.el.remove(); G.goldenTap = {active:false,timer:0,nextIn:30,el:null}; }
+  } else {
+    G.goldenTap.nextIn = (G.goldenTap.nextIn||30) - dt;
+    if(G.goldenTap.nextIn <= 0){ G.goldenTap.nextIn = 30 + Math.random()*45; spawnGoldenTap(); }
+  }
+
+  // Prediction
+  if(G.prediction.active){
+    G.prediction.timer -= dt;
+    const liveEl = $("predLive");
+    if(liveEl){
+      const cur = G.prices[G.prediction.coin];
+      const won = (G.prediction.direction==="up" && cur > G.prediction.entryPrice) || (G.prediction.direction==="down" && cur < G.prediction.entryPrice);
+      liveEl.textContent = cur.toFixed(2);
+      liveEl.style.color = won ? "var(--green)" : "var(--red)";
+    }
+    if(G.prediction.timer <= 0) resolvePrediction();
+    else {
+      const tEl = document.querySelector(".pred-timer");
+      if(tEl) tEl.textContent = G.prediction.timer.toFixed(1)+"s";
+    }
+  }
+
+  // Market
+  marketAcc += dt;
+  if(marketAcc >= 1){ marketAcc -= 1; marketTick(); }
+
+  // Chart
+  chartAcc += dt;
+  if(chartAcc >= .05){ chartAcc = 0; drawChart(); }
+
+  // UI
+  uiAcc += dt;
+  if(uiAcc >= .05){ uiAcc = 0; updateAll(); }
+
+  // Achievements
+  achAcc += dt;
+  if(achAcc >= .5){ achAcc = 0; checkAchievements(); }
+
+  // Quests
+  questAcc += dt;
+  if(questAcc >= .5){ questAcc = 0; checkQuests(); }
+
+  // Missions
+  missionAcc += dt;
+  if(missionAcc >= 1){ missionAcc = 0; checkMissions(); }
+
+  // Weather
+  weatherAcc += dt;
+  if(weatherAcc >= 2){ weatherAcc = 0; rollWeather(); }
+
+  // Auto-save
+  saveAcc += dt;
+  if(saveAcc >= 5){ saveAcc = 0; save(); }
+
+  requestAnimationFrame(gameLoop);
+}
+
+/* ================================================================
+   TABS
+================================================================ */
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c=>c.classList.remove("active"));
+    btn.classList.add("active");
+    $("tab-"+btn.dataset.tab).classList.add("active");
+    // Lazy build
+    const tab = btn.dataset.tab;
+    if(tab === "skills") buildSkillBranches();
+    if(tab === "quests"){ buildQuests(); buildCampaign(); buildNpcs(); }
+    if(tab === "collections"){ buildLootGrid(); buildCardGrid(); buildAchievements(); buildTitleList(); }
+    if(tab === "pvp") buildPvp();
+    if(tab === "prestige") buildPrestige();
+    if(tab === "upgrades") buildFarm();
+  });
+});
+
+document.querySelectorAll("#questSubtabs .subtab").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#questSubtabs .subtab").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll("#tab-quests .subtab-content").forEach(c=>c.classList.remove("active"));
+    btn.classList.add("active");
+    $("sub-"+btn.dataset.sub).classList.add("active");
+    if(btn.dataset.sub === "campaign") buildCampaign();
+    if(btn.dataset.sub === "npcs") buildNpcs();
+  });
+});
+document.querySelectorAll("#collSubtabs .subtab").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#collSubtabs .subtab").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll("#tab-collections .subtab-content").forEach(c=>c.classList.remove("active"));
+    btn.classList.add("active");
+    $("sub-"+btn.dataset.sub).classList.add("active");
+    if(btn.dataset.sub === "cards") buildCardGrid();
+    if(btn.dataset.sub === "titles") buildTitleList();
+  });
+});
+
+/* ================================================================
+   BUTTON BINDINGS
+================================================================ */
+$("buyBtn").addEventListener("click", ()=>buyCoin($("qty").value));
+$("buyMaxBtn").addEventListener("click", ()=>{ const q = Math.floor((G.usd/G.prices[G.selectedCoin])*10000)/10000; buyCoin(q); });
+$("sellBtn").addEventListener("click", ()=>sellCoin($("qty").value));
+$("sellAllBtn").addEventListener("click", ()=>sellCoin(G.coins[G.selectedCoin]));
+document.querySelectorAll("[data-pct]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const pct = Number(btn.dataset.pct)/100;
+    const q = (G.usd*pct)/G.prices[G.selectedCoin];
+    $("qty").value = Math.floor(q*10000)/10000;
+  });
+});
+$("dailyBtn").addEventListener("click", showDailyModal);
+$("profileBtn").addEventListener("click", showProfileModal);
+$("musicBtn").addEventListener("click", ()=>{
+  muted = !muted;
+  musicOn = !musicOn;
+  $("musicBtn").textContent = muted ? "🔇" : "🔊";
+  if(!muted){ ensureAudio(); startMusic(); } else { stopMusic(); }
+  G.musicOn = musicOn;
+  save();
+});
+
+/* ================================================================
+   INIT
+================================================================ */
+function initGame(){
+  const loaded = load();
+
+  // Ensure candles exist
+  for(const k of COIN_KEYS){
+    if(!G.candles[k] || !G.candles[k].length) seedCandles(k);
+  }
+  if(!G.prices || !G.prices.TAP){
+    for(const k of COIN_KEYS){ G.prices[k]=COINS[k].basePrice; G.prevPrices[k]=COINS[k].basePrice; }
+  }
+  if(!G.quests || !G.quests.length) generateQuests();
+  else G.quests = G.quests.map(q => {
+    const def = QUEST_POOL.find(p=>p.id===q.id);
+    return def ? {...def, claimed: q.claimed||false} : null;
+  }).filter(Boolean);
+  if(G.quests.length < 3) generateQuests();
+  if(!G.weather || !WEATHER_TYPES[G.weather]) G.weather = "clear";
+  if(!G.weatherEndsAt || G.weatherEndsAt < Date.now()) G.weatherEndsAt = Date.now() + 5*60*1000;
+  if(!G.rigs) G.rigs = [];
+  if(!G.cards) G.cards = {};
+
+  // Offline mining
+  if(loaded && G.lastSaveTime){
+    const offlineSec = Math.min(8*3600, (Date.now() - G.lastSaveTime)/1000);
+    if(offlineSec > 60){
+      const rate = getBaseHashRate() * .2;
+      const offlineHashes = rate * offlineSec;
+      const coin = G.selectedCoin;
+      const reward = getReward(coin);
+      const earnedCoin = offlineHashes * getChance(coin) * reward * .5;
+      const earnedUSD = Math.floor(offlineHashes * .5);
+      G.coins[coin] += earnedCoin;
+      G.usd += earnedUSD;
+      setTimeout(()=>showOfflineModal(offlineSec, earnedUSD, earnedCoin, coin), 500);
+    }
+  }
+
+  // Build all
+  updateHeaderStats();
+  buildCoinSelector();
+  buildUpgrades();
+  buildFarm();
+  buildShop();
+  buildExchangeSelects();
+  buildAchievements();
+  buildQuests();
+  buildCampaign();
+  buildNpcs();
+  buildSkillBranches();
+  buildLootGrid();
+  buildCardGrid();
+  buildTitleList();
+  buildPvp();
+  buildPrestige();
+  buildPredictionPanel();
+  updateAll();
+  drawChart();
+  updateWeatherGlow();
+
+  addFeed("⛏️ Добро пожаловать в HashLab Ultra!", "system", "»");
+  addLog("Игра запущена", "info");
+
+  // Music state
+  if(G.musicOn){ muted = false; $("musicBtn").textContent = "🔊"; }
+}
+
+initGame();
+
+window.addEventListener("resize", drawChart);
+window.addEventListener("beforeunload", save);
+setInterval(save, 15000);
+
+requestAnimationFrame(t => { lastFrame = t; requestAnimationFrame(gameLoop); });
+</script>
+</body>
+</html>
