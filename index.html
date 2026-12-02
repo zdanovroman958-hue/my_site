@@ -1814,8 +1814,8 @@ function spawnGoldenTap(){
 function collectGolden(){
   G.goldenTaps++;
   const roll = Math.random();
-  if(roll < .35){ const a=Math.floor(rnd(2000,5000)); G.money+=a; addFeed(`🪙 +${fmt(a)}₽`,"loot","★"); }
-  else if(roll < .7){ const coin=pick(COIN_KEYS.filter(isCoinUnlocked)); const a=10+Math.floor(rnd(0,40)); G.coins[coin]+=a; addFeed(`🪙 +${a} ${coin}`,"loot","★"); }
+  if(roll < .35){ const a=Math.floor(rnd(20000,60000)); G.money+=a; addFeed(`🪙 +${fmt(a)}₽`,"loot","★"); }
+  else if(roll < .7){ const coin=pick(COIN_KEYS.filter(isCoinUnlocked)); const a=50+Math.floor(rnd(0,150)); G.coins[coin]+=a; addFeed(`🪙 +${a} ${coin}`,"loot","★"); }
   else { giveLootBox("rare"); addFeed("🪙 +Rare лутбокс","loot","★"); }
   addLog("Поймал золотой тап","good");
   chime(1400,.15,.06);
@@ -1836,10 +1836,10 @@ function openLootBox(rarity){
   G.lootBoxes[rarity]--;
   const rewards = [];
   const cfg = {
-    common:{money:[5000,15000],coin:"TAP",range:[50,150]},
-    rare:{money:[15000,40000],coin:"DGC",range:[30,80]},
-    epic:{money:[40000,100000],coin:"ETX",range:[10,30]},
-    legendary:{money:[100000,250000],coin:"BTX",range:[3,10]}
+    common:{money:[10000,25000],coin:"TAP",range:[100,300]},
+    rare:{money:[40000,90000],coin:"DGC",range:[60,150]},
+    epic:{money:[150000,350000],coin:"ETX",range:[25,70]},
+    legendary:{money:[500000,1200000],coin:"BTX",range:[8,25]}
   }[rarity];
   if(Math.random() < .55){
     const a = Math.floor(rnd(cfg.money[0], cfg.money[1]));
@@ -1850,12 +1850,14 @@ function openLootBox(rarity){
   }
   if(rarity === "epic" || rarity === "legendary"){
     const pool = CARDS.filter(c=>!G.cards[c.id]);
-    if(pool.length && Math.random() < .5){
+    if(pool.length && Math.random() < .9){
       const card = pick(pool);
       G.cards[card.id] = 1;
       rewards.push(`+карта ${card.sym} ${card.name}`);
     }
   }
+  addFeed(`📦 ${rarity} лутбокс: ${rewards.join(" · ")}`,"loot","★");
+  toast(`${rarity} лутбокс: ${rewards.join(" · ")}`);
   showModal(`
     <div style="text-align:center">
       <div style="font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:${rarity==="legendary"?"#fbbf24":rarity==="epic"?"#a78bfa":rarity==="rare"?"#22d3ee":"#94a3b8"}">${rarity}</div>
@@ -1864,7 +1866,7 @@ function openLootBox(rarity){
       <button class="choice-btn" style="width:100%;text-align:center" onclick="hideModal()">Забрать</button>
     </div>`);
   chime(1500,.2,.06);
-  buildLootGrid();
+  buildLootGrid(); updateHeader();
 }
 
 /* ================= УЛУЧШЕНИЯ ================= */
