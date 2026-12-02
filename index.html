@@ -2090,17 +2090,17 @@ function doPrestige(){
   if(!confirm(`Престиж #${G.prestige.level+1}?\n\nСбросит ВСЁ: монеты, улучшения, риги, карты, скиллы, NPC-доверие.\nОстанутся только перки.\n\nПолучишь ${getPrestigeHashes()} ⭐ и +10% ко всему навсегда.`)) return;
   G.prestige.level++;
   G.prestige.hashes += getPrestigeHashes();
-  G.money = perkLevel("p_start") ? 200000 : 50000;
+  G.money = perkLevel("p_start") ? 20000 : 1000;
   G.coins = {TAP:0,DGC:0,ETX:0,BTX:0};
   G.costBasis = {TAP:0,DGC:0,ETX:0,BTX:0};
   G.avgPrice = {TAP:0,DGC:0,ETX:0,BTX:0};
   G.upgrades = {
-    blade:{level:1,baseCost:5000,mult:1.8,max:10,name:"Лопасти",icon:"🌀",desc:"Сильнее тап"},
-    asic:{level:1,baseCost:8000,mult:1.85,max:10,name:"ASIC",icon:"⚙️",desc:"+2.5 хеша/сек"},
-    luck:{level:1,baseCost:15000,mult:1.9,max:10,name:"Удача",icon:"🍀",desc:"+1.5% шанс"},
-    reward:{level:1,baseCost:20000,mult:1.9,max:10,name:"Награда",icon:"💎",desc:"+25%"},
-    cooling:{level:1,baseCost:25000,mult:1.9,max:10,name:"Охлажд.",icon:"❄️",desc:"-12% нагрев"},
-    auto:{level:0,baseCost:50000,mult:2.0,max:10,name:"Автопоток",icon:"🤖",desc:"+0.8 хеша/сек"}
+    blade:{level:1,baseCost:15000,mult:2.4,max:10,name:"Лопасти",icon:"🌀",desc:"Сильнее тап"},
+    asic:{level:1,baseCost:25000,mult:2.4,max:10,name:"ASIC",icon:"⚙️",desc:"+2 хеша/сек"},
+    luck:{level:1,baseCost:40000,mult:2.4,max:10,name:"Удача",icon:"🍀",desc:"+1.5% шанс"},
+    reward:{level:1,baseCost:55000,mult:2.4,max:10,name:"Награда",icon:"💎",desc:"+25% к награде"},
+    cooling:{level:1,baseCost:60000,mult:2.4,max:10,name:"Охлажд.",icon:"❄️",desc:"-12% нагрева"},
+    auto:{level:0,baseCost:120000,mult:2.4,max:10,name:"Автопоток",icon:"🤖",desc:"+0.5 хеша/сек"}
   };
   G.upgradeBuys = 0;
   G.shopBought = {}; G.flags = {};
