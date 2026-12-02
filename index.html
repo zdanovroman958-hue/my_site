@@ -10,6 +10,11 @@
   --text:#e6edf7;--muted:#8895a9;--cyan:#22d3ee;--violet:#a78bfa;--green:#22c55e;--red:#ef4444;
   --gold:#fbbf24;--orange:#f97316;--pink:#ec4899;--blue:#3b82f6;
 }
+html.light{
+  --bg:#e9edf3;--panel:rgba(255,255,255,.92);--line:rgba(15,23,42,.14);--line2:rgba(15,23,42,.3);
+  --text:#141a24;--muted:#5c6b7f;--cyan:#0e7490;--violet:#7c3aed;--green:#15803d;--red:#dc2626;
+  --gold:#b45309;--orange:#c2410c;--pink:#be185d;--blue:#1d4ed8;
+}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(1400px 900px at 15% -10%,#12203a 0,transparent 55%),radial-gradient(1000px 800px at 90% 110%,#221240 0,transparent 55%),var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(rgba(148,163,184,.07) 1px,transparent 1px);background-size:26px 26px;mask:radial-gradient(circle at 50% 20%,#000 0,transparent 78%)}
@@ -398,6 +403,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 <button class="tab-btn" data-tab="challenges">🔥 Испытания</button>
 <button class="tab-btn" data-tab="contracts">📋 Контракты</button>
 <button class="tab-btn" data-tab="prestige">🌟 Престиж</button>
+<button class="tab-btn" data-tab="manage">🛠️ Управление</button>
   </div>
 
   <div class="tab-content active" id="tab-upgrades"><div class="grid-cards" id="upgradeList"></div></div>
@@ -457,6 +463,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       </div>
       <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:3px 2px;margin-bottom:8px"><span>Комиссия <span style="color:var(--orange)" id="exFee">2%</span></span><span>Курс: <b id="exRate" style="color:var(--text)">—</b></span></div>
       <button id="exBtn" style="width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#0e7490,#7c3aed);color:#fff;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit">Обменять</button>
+      <div style="max-width:520px;margin-top:14px">
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px">Торговые заказы</div>
+        <div id="orderBlock"></div>
+      </div>
     </div>
   </div>
 
@@ -508,6 +518,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 
   <div class="tab-content" id="tab-prestige"><div id="prestigePanel"></div></div>
   <div class="tab-content" id="tab-contracts"><div id="contractsList"></div></div>
+  <div class="tab-content" id="tab-manage"><div id="managePanel"></div></div>
 
   <div class="log" id="log"></div>
 </section>
@@ -861,7 +872,9 @@ const CARDS = [
   {id:"earth3",name:"Континент",element:"earth",sym:"🌍",rarity:"epic",bonus:"reward",value:15},
   {id:"air1",name:"Ветер",element:"air",sym:"💨",rarity:"common",bonus:"crit",value:1},
   {id:"air2",name:"Ураган",element:"air",sym:"💨",rarity:"rare",bonus:"crit",value:2},
-  {id:"air3",name:"Шторм",element:"air",sym:"💨",rarity:"epic",bonus:"crit",value:5}
+  {id:"air3",name:"Шторм",element:"air",sym:"💨",rarity:"epic",bonus:"crit",value:5},
+  {id:"void1",name:"Бездна",element:"fire",sym:"🌑",rarity:"legendary",bonus:"hash",value:25},
+  {id:"era1",name:"Искра эпохи",element:"air",sym:"🌀",rarity:"legendary",bonus:"crit",value:4}
 ];
 
 const NPCS = [
@@ -1011,6 +1024,11 @@ const G = {
 
   challengesDone:{},
   contractsClaimed:{},
+  managers:{autoTap:false,autoSell:false,sellTarget:5,autoRepair:false},
+  farmUpgrades:{hash:0,reward:0,slots:0,luck:0},
+  order:null,
+  autoClaim:false,
+  theme:"dark",
 
   musicOn:false,
   lastSaveTime:Date.now(),
@@ -1048,6 +1066,8 @@ function save(){
       seasonLevel:G.seasonLevel, seasonXP:G.seasonXP, seasonEndsAt:G.seasonEndsAt,
       challengesDone:G.challengesDone,
       musicOn:G.musicOn,
+      managers:G.managers, farmUpgrades:G.farmUpgrades, autoClaim:G.autoClaim, theme:G.theme,
+      contractsClaimed:G.contractsClaimed, lifetimeHashes:G.lifetimeHashes,
       quests:G.quests.map(q=>({id:q.id,claimed:q.claimed})),
       lastSaveTime:G.lastSaveTime
     };
@@ -1065,7 +1085,8 @@ function load(){
       "exchangeFee","baseRewardMult","baseChanceBonus","selectedCoin","energy","lootBoxes","prestige",
       "playerLevel","playerXP","skillPoints","skills","inventory","rigs","cards","dust","missionIndex",
       "npcTrust","npcQuestsDone","weather","weatherEndsAt","lastDailyClaim","dailyStreak",
-      "seasonLevel","seasonXP","seasonEndsAt","challengesDone","musicOn"];
+      "seasonLevel","seasonXP","seasonEndsAt","challengesDone","musicOn",
+      "managers","farmUpgrades","autoClaim","theme","contractsClaimed","lastSaveTime","lifetimeHashes"];
     keys.forEach(k => { if(s[k]!==undefined) G[k]=s[k]; });
     if(s.flags) Object.assign(G.flags, s.flags);
     if(s.upgrades) for(const k of Object.keys(G.upgrades)) if(s.upgrades[k]) G.upgrades[k].level=s.upgrades[k];
@@ -1075,6 +1096,15 @@ function load(){
     G.goldenTap = {active:false,timer:0,nextIn:60,el:null};
     G.currentEvent = null;
     G.boost = 0; G.heat = 0; G.combo = 0; G.overheated = false;
+    // Оффлайн-майнинг: до 2 часов с 50% эффективностью
+    const awayMs = Date.now() - (s.lastSaveTime || Date.now());
+    if(awayMs > 60000){
+      const mins = Math.min(120, Math.floor(awayMs/60000));
+      const rate = getBaseHashRate();
+      const hashes = Math.max(0, Math.floor(rate * mins * 60 * .5));
+      G.totalHashes += hashes; G.lifetimeHashes = (G.lifetimeHashes||0) + hashes;
+      if(hashes > 0){ G.successHashes += Math.floor(hashes * getChance("TAP")); G.seasonXP += Math.floor(mins/4); }
+    }
     return true;
   }catch(e){ return false; }
 }
@@ -1129,7 +1159,7 @@ function npcBonus(){
 }
 
 function totalRigHash(){
-  return G.rigs.reduce((s,r)=>s+(r.broken?0:r.hash*(r.condition/100)),0);
+  return G.rigs.reduce((s,r)=>s+(r.broken?0:r.hash*(r.condition/100)*(1+rigSynergy(r))),0);
 }
 function getBaseHashRate(){
   let r = 1 + (G.upgrades.asic.level-1)*2 + G.upgrades.auto.level*.5;
@@ -1139,10 +1169,10 @@ function getBaseHashRate(){
   r *= (1 + skillBonus().hashRate);
   r *= (1 + cardBonus().hash/100);
   r += totalRigHash();
-  r *= (1 + weatherBonus().hashRate);
+r *= (1 + weatherBonus().hashRate);
   r *= (1 + getLocationHash());
   r *= eraMult();
-  r *= prestigeMult() * G.hashMult;
+  r *= farmHashBonus();
   return r;
 }
 function getEffectiveRate(){
@@ -1159,7 +1189,7 @@ function getChance(coin=G.selectedCoin){
   const perk = perkLevel("p_luck")*.02;
   const sk = skillBonus().successChance;
   const w = weatherBonus().chanceMod||0;
-  return clamp(base + luck + shop + perk + sk + w + G.baseChanceBonus, .01, .85);
+  return clamp(base + luck + shop + perk + sk + w + G.baseChanceBonus + (G.farmUpgrades.luck||0)*.01, .01, .85);
 }
 function getReward(coin=G.selectedCoin){
   const base = COINS[coin].baseReward;
@@ -1167,7 +1197,7 @@ function getReward(coin=G.selectedCoin){
   const shop = (G.flags.timeDilation?1.25:1)*(G.flags.fortune?1.5:1);
   const perk = 1 + perkLevel("p_boost")*.1;
   const halving = Math.pow(.7, G.halvingCount);
-  return base * upg * shop * G.baseRewardMult * perk * prestigeMult() * halving * (1 + cardBonus().reward/100) * eraMult();
+  return base * upg * shop * G.baseRewardMult * perk * prestigeMult() * halving * (1 + cardBonus().reward/100) * eraMult() * farmRewardBonus();
 }
 function getHeatGain(coin){
   const cool = 1 - (G.upgrades.cooling.level-1)*.12;
@@ -1374,7 +1404,7 @@ function assemblePC(){
   if(totalPower > b.psu.watts){
     addLog(`БП слабоват: нужно ${totalPower}Вт, есть ${b.psu.watts}Вт`,"bad"); return;
   }
-  if(G.rigs.length >= 12){ addLog("Максимум 12 ригов","bad"); return; }
+  if(G.rigs.length >= maxRigSlots()){ addLog("Максимум ригов","bad"); return; }
 
   const hash = (b.gpu.hash||0)+(b.cpu.hash||0)+(b.ram.hash||0)+(b.mb.pcieSlots*2);
   const rig = {
@@ -1690,6 +1720,7 @@ function defeatBoss(){
   taxIncome(bonusMoney);
   let rarity = type.id==="rich"?"legendary":pick(["rare","rare","epic"]);
   giveLootBox(rarity);
+  if(Math.random() < .5 + G.prestige.level*.05) dropBossComponent();
   addFeed(`👹 ${type.name} УБИТ! +${fmt(bonusMoney)}₽ + ${rarity}`,"loot","★");
   addLog(`Босс (${type.name}) убит +${fmt(bonusMoney)}₽`,"good");
   chime(1600,.3,.08);
@@ -1698,6 +1729,14 @@ function defeatBoss(){
   G.boss.nextAt = Date.now() + rnd(10,20)*60000;
   // Сезон XP
   addSeasonXP(50);
+}
+function dropBossComponent(){
+  const cat = pick(["gpu","cpu","mb","ram","psu","cool"]);
+  const list = PARTS[cat];
+  const target = Math.min(list.length-1, Math.floor(Math.random()*Math.min(1+2*G.prestige.level, list.length)));
+  const part = {...list[target], uid: cat+"_drop_"+Date.now()+"_"+Math.random().toString(36).slice(2,5), condition:"new", cat, priceMult:1};
+  G.inventory.push(part);
+  addLog(`🎁 С босса выпала деталь: ${part.name}`,"good");
 }
 function bossEscape(){
   const type = BOSS_TYPES.find(t=>t.id===G.boss.type);
@@ -2864,9 +2903,13 @@ function gameLoop(now){
   achAcc += dt;
   if(achAcc >= .5){ achAcc = 0; checkAchievements(); }
 
+  // Менеджеры и торговые заказы
+  tickManagers(dt);
+  orderTick(dt);
+
   // Квесты
   questAcc += dt;
-  if(questAcc >= 1){ questAcc = 0; if($("tab-quests").classList.contains("active")) buildQuests(); }
+  if(questAcc >= 1){ questAcc = 0; if(G.autoClaim) claimAllQuests(); else if($("tab-quests").classList.contains("active")) buildQuests(); }
 
   // Миссии
   missionAcc += dt;
@@ -2958,6 +3001,169 @@ function eraIndex(){
 function eraMult(){ return ERAS[eraIndex()].mult; }
 function eraTitle(){ return ERAS[eraIndex()].title; }
 
+/* ================= УПРАВЛЕНИЕ (менеджеры, модернизация) ================= */
+const FARM_UPGRADES = [
+  {id:"hash",   name:"Мощность фермы",  icon:"⚡", desc:"+5% ко всему хешрейту",  max:20, get:()=>G.farmUpgrades.hash,   add:()=>{G.farmUpgrades.hash++;}},
+  {id:"reward", name:"Эффективность",   icon:"💎", desc:"+5% к награде за майнинг", max:20, get:()=>G.farmUpgrades.reward, add:()=>{G.farmUpgrades.reward++;}},
+  {id:"slots",  name:"Слоты ригов",     icon:"🏭", desc:"+1 слот рига",           max:8,  get:()=>G.farmUpgrades.slots,  add:()=>{G.farmUpgrades.slots++;}},
+  {id:"luck",   name:"Удача фермы",     icon:"🍀", desc:"+1% к шансу майнинга",   max:20, get:()=>G.farmUpgrades.luck,   add:()=>{G.farmUpgrades.luck++;}}
+];
+function farmUpgradeCost(id){ return Math.floor(5000000 * Math.pow(3, G.farmUpgrades[id]||0)); }
+function buyFarmUpgrade(id){
+  const u = FARM_UPGRADES.find(x=>x.id===id); if(!u) return;
+  if((G.farmUpgrades[id]||0) >= u.max){ addLog("Максимум","warn"); return; }
+  const cost = farmUpgradeCost(id);
+  if(G.money < cost){ addLog("Не хватает","bad"); return; }
+  G.money -= cost; u.add();
+  addLog(`${u.name} → ур.${u.get()}`,"good"); chime(1200,.15,.05);
+  renderManage(); updateHeader();
+}
+function farmHashBonus(){ return 1+(G.farmUpgrades.hash||0)*.05; }
+function farmRewardBonus(){ return 1+(G.farmUpgrades.reward||0)*.05; }
+function maxRigSlots(){ return 12+(G.farmUpgrades.slots||0); }
+
+const MANAGERS = [
+  {id:"autoTap",    name:"Стажёр",  icon:"👷", desc:"Авто-тап каждую секунду",       cost:200000},
+  {id:"autoSell",   name:"Трейдер", icon:"💼", desc:"Авто-продажа при цене ≥ цели",  cost:1000000},
+  {id:"autoRepair", name:"Инженер", icon:"🔧", desc:"Авто-ремонт крипов ниже 60%",   cost:800000}
+];
+function toggleManager(id){
+  if(G.managers[id]){
+    G.managers[id] = false; addLog(`Уволен: ${MANAGERS.find(x=>x.id===id).name}`,"info");
+  } else {
+    const m = MANAGERS.find(x=>x.id===id);
+    if(G.money < m.cost){ addLog("Не хватает","bad"); renderManage(); return; }
+    G.money -= m.cost; G.managers[id] = true; addLog(`Нанят: ${m.name}`,"good");
+  }
+  renderManage(); updateHeader(); chime(1200,.15,.05);
+}
+function managerAutoSell(){
+  if(!G.managers.autoSell) return;
+  const o = G.order; if(!o) return;
+  const t = G.managers.sellTarget;
+  if(G.prices[o.coin] >= t && G.coins[o.coin] > 0 && G.coins[o.coin] >= o.qty){ fulfillOrder(false); }
+}
+function tickManagers(dt){
+  if(G.managers.autoTap && !G.currentModal && !G.fermShutdown && G.energy > 1){
+    G.autoTapTimer = (G.autoTapTimer||0) + dt;
+    if(G.autoTapTimer >= 1){ G.autoTapTimer = 0; doTap({}); }
+  }
+  if(G.managers.autoRepair){
+    for(const r of G.rigs){
+      if(r.broken || r.condition >= 60) continue;
+      const cost = 2000 + Math.round(r.condition*30);
+      if(G.money >= cost){ G.money -= cost; r.condition=100; r.heat=0; r.broken=false; addLog(`${r.name} автоматически отремонтирован`,"info"); }
+    }
+  }
+  managerAutoSell();
+}
+function renderManage(){
+  const el = $("managePanel"); if(!el) return;
+  const managers = MANAGERS.map(m=>{
+    const on = G.managers[m.id];
+    const targetInput = m.id==="autoSell" ? `<div style="margin-top:6px;display:flex;gap:5px;align-items:center"><span style="font-size:10px;color:var(--muted)">Цель (₽):</span><input type="number" style="flex:1;background:rgba(30,41,59,.9);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px;font-family:inherit;font-variant-numeric:tabular-nums" value="${G.managers.sellTarget}" onchange="G.managers.sellTarget=Number(this.value)"/></div>` : "";
+    return `<div class="item-card" style="display:block">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="font-size:20px">${m.icon}</div>
+        <div style="flex:1"><div style="font-weight:800">${m.name} ${on?"✔":""}</div><div style="font-size:10px;color:var(--muted)">${m.desc}</div>${targetInput}</div>
+        <button class="btn ${on?"":"buy"}" onclick="toggleManager('${m.id}')">${on?"Уволить":"Нанять ("+fmt(m.cost)+"₽)"}</button>
+      </div>
+    </div>`;
+  }).join("");
+  const upgrades = FARM_UPGRADES.map(u=>{
+    const lvl = G.farmUpgrades[u.id]||0; const maxed = lvl >= u.max;
+    const cost = farmUpgradeCost(u.id);
+    return `<div class="item-card" style="display:block">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="font-size:20px">${u.icon}</div>
+        <div style="flex:1"><div style="font-weight:800">${u.name} ${lvl}/${u.max}</div><div style="font-size:10px;color:var(--muted)">${u.desc}</div></div>
+        <button class="btn buy" onclick="buyFarmUpgrade('${u.id}')" ${maxed?"disabled":""}>${maxed?"MAX":fmt(cost)+"₽"}</button>
+      </div>
+    </div>`;
+  }).join("");
+  el.innerHTML = `
+    <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Менеджеры — снимают рутину. Модернизация фермы — куда вложить большие деньги.</div>
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:8px 0">Менеджеры</div>
+    ${managers}
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 8px">Модернизация фермы</div>
+    ${upgrades}
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 8px">Настройки</div>
+    <div class="item-card" style="display:block">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="font-size:20px">🤖</div>
+        <div style="flex:1"><div style="font-weight:800">Авто-забор наград квестов</div><div style="font-size:10px;color:var(--muted)">Автоматически забирать выполненные задания</div></div>
+        <button class="btn ${G.autoClaim?"buy":""}" onclick="G.autoClaim=!G.autoClaim;renderManage()">${G.autoClaim?"Вкл":"Выкл"}</button>
+      </div>
+    </div>
+    <div class="item-card" style="display:block">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="font-size:20px">🎨</div>
+        <div style="flex:1"><div style="font-weight:800">Тема оформления</div><div style="font-size:10px;color:var(--muted)">Тёмная / светлая</div></div>
+        <button class="btn ${G.theme!=="light"?"buy":""}" onclick="toggleTheme()">${G.theme==="light"?"Светлая":"Тёмная"}</button>
+      </div>
+    </div>
+  `;
+}
+function toggleTheme(){
+  G.theme = G.theme === "light" ? "dark" : "light";
+  document.documentElement.classList.toggle("light", G.theme === "light");
+  renderManage();
+}
+/* ================= ТОРГОВЫЕ ЗАКАЗЫ ================= */
+function generateOrder(){
+  const pool = COIN_KEYS.filter(k=>isCoinUnlocked(k)); if(!pool.length) return;
+  const coin = pick(pool);
+  const scale = coin==="TAP"?1:coin==="DGC"?0.12:coin==="ETX"?0.02:0.005;
+  const qty = Math.max(1, Math.floor((150 + Math.random()*2500) * scale));
+  G.order = {coin, qty, mult: 1+(Math.random()*.4+.1), until: Date.now() + 5*60000};
+  renderExchangeOrder();
+}
+function fulfillOrder(manual){
+  const o = G.order; if(!o){ addLog("Нет заказа","info"); return; }
+  if(G.coins[o.coin] < o.qty){ addLog("Не хватает монет для заказа","bad"); return; }
+  const payout = o.qty * G.prices[o.coin] * o.mult;
+  G.coins[o.coin] -= o.qty;
+  G.costBasis[o.coin] = Math.max(0, G.costBasis[o.coin] - o.qty*G.avgPrice[o.coin]);
+  G.avgPrice[o.coin] = G.costBasis[o.coin]/Math.max(1e-9, G.coins[o.coin]);
+  G.money += payout; G.totalTrades++; taxIncome(payout*.5);
+  addLog(`Заказ выполнен: +${fmt(payout)}₽ (${o.qty} ${o.coin})`,"good");
+  chime(1400,.2,.06);
+  G.order = null;
+  renderExchangeOrder(); updateHeader();
+}
+function renderExchangeOrder(){
+  const el = $("orderBlock"); if(!el) return;
+  if(!G.order){ el.innerHTML = `<button class="btn" style="width:100%" onclick="generateOrder()">📋 Сгенерировать торговый заказ</button>`; return; }
+  const o = G.order;
+  const secs = Math.max(0, Math.round((o.until-Date.now())/1000));
+  const can = G.coins[o.coin] >= o.qty;
+  el.innerHTML = `
+    <div class="item-card" style="display:block;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+        <div style="font-size:12px;font-weight:800">📋 Заказ: ${o.qty} ${o.coin} за <span style="color:var(--gold)">+${Math.round((o.mult-1)*100)}%</span></div>
+        <div style="font-size:10px;color:${secs<60?"var(--red)":"var(--muted)"};white-space:nowrap">${secs}с</div>
+      </div>
+      <div style="font-size:10px;color:var(--muted)">Принесёт: ~${fmt(o.qty*G.prices[o.coin]*o.mult)}₽ · у тебя ${fmt(G.coins[o.coin],2)} ${o.coin} по ${G.prices[o.coin].toFixed(2)}₽</div>
+      <button class="btn buy" style="width:100%;margin-top:6px" onclick="fulfillOrder(true)" ${!can?"disabled":""}>Продать по заказу</button>
+    </div>`;
+}
+function orderTick(dt){
+  if(G.order && Date.now() > G.order.until) G.order = null;
+  if(!G.order && Math.random() < .004*dt) generateOrder();
+}
+/* ================= СИНЕРГИЯ СБОРКИ ================= */
+function rigSynergy(rig){
+  if(!rig || !rig.parts) return 0;
+  const gn = rig.parts.gpu.name||"", cn = rig.parts.cpu.name||"";
+  const amdGpu = /RX|Radeon/.test(gn), nvidiaGpu = /RTX|GTX|NVIDIA/.test(gn);
+  const amdSoc = /Ryzen/.test(cn), intelSoc = /Intel|Core/.test(cn);
+  let b = 0;
+  if(amdSoc && amdGpu) b += .10;
+  if(intelSoc && nvidiaGpu) b += .10;
+  if(nvidiaGpu) b += .05;
+  return b;
+}
+
 /* ================= TABS ================= */
 document.querySelectorAll(".tab-btn").forEach(btn=>{
   btn.addEventListener("click", ()=>{
@@ -2973,6 +3179,8 @@ document.querySelectorAll(".tab-btn").forEach(btn=>{
     if(tab === "season") buildSeason();
     if(tab === "challenges") buildChallenges();
     if(tab === "contracts") buildContracts();
+    if(tab === "manage") renderManage();
+    if(tab === "exchange") renderExchangeOrder();
     if(tab === "prestige") buildPrestige();
     if(tab === "hardware") renderHardware();
     if(tab === "farm"){ renderBuild(); renderRigs(); }
@@ -3068,6 +3276,8 @@ function init(){
   buildSeason();
   buildChallenges();
   buildContracts();
+  renderManage();
+  renderExchangeOrder();
   renderBuild();
   renderRigs();
   renderBills();
