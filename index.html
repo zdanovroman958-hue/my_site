@@ -395,8 +395,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
     <button class="tab-btn" data-tab="collections">📦 Коллекции</button>
     <button class="tab-btn" data-tab="auction">🎰 Аукцион</button>
     <button class="tab-btn" data-tab="season">🏆 Сезон</button>
-    <button class="tab-btn" data-tab="challenges">🔥 Испытания</button>
-    <button class="tab-btn" data-tab="prestige">🌟 Престиж</button>
+<button class="tab-btn" data-tab="challenges">🔥 Испытания</button>
+<button class="tab-btn" data-tab="contracts">📋 Контракты</button>
+<button class="tab-btn" data-tab="prestige">🌟 Престиж</button>
   </div>
 
   <div class="tab-content active" id="tab-upgrades"><div class="grid-cards" id="upgradeList"></div></div>
@@ -503,6 +504,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
   <div class="tab-content" id="tab-challenges"><div id="challengesPanel"></div></div>
 
   <div class="tab-content" id="tab-prestige"><div id="prestigePanel"></div></div>
+  <div class="tab-content" id="tab-contracts"><div id="contractsList"></div></div>
 
   <div class="log" id="log"></div>
 </section>
@@ -556,9 +558,9 @@ function chime(f=880,d=.15,v=.04){
 /* ================= CONFIG ================= */
 const COINS = {
   TAP:{name:"TAPCOIN",sym:"⚡",color:"#22d3ee",basePrice:1.5,baseChance:.14,baseReward:1.5,unlockAt:0,heatMult:1},
-  DGC:{name:"DOGECOIN",sym:"🐕",color:"#fbbf24",basePrice:6,baseChance:.10,baseReward:4,unlockAt:2000,heatMult:1.25},
-  ETX:{name:"ETHERX",sym:"💎",color:"#a78bfa",basePrice:25,baseChance:.05,baseReward:3,unlockAt:15000,heatMult:1.55},
-  BTX:{name:"BITCOINX",sym:"🪙",color:"#f97316",basePrice:120,baseChance:.02,baseReward:3,unlockAt:80000,heatMult:2}
+  DGC:{name:"DOGECOIN",sym:"🐕",color:"#fbbf24",basePrice:6,baseChance:.10,baseReward:4,unlockAt:15000,heatMult:1.25},
+  ETX:{name:"ETHERX",sym:"💎",color:"#a78bfa",basePrice:25,baseChance:.05,baseReward:3,unlockAt:250000,heatMult:1.55},
+  BTX:{name:"BITCOINX",sym:"🪙",color:"#f97316",basePrice:120,baseChance:.02,baseReward:3,unlockAt:2500000,heatMult:2}
 };
 const COIN_KEYS = Object.keys(COINS);
 const SAVE_KEY = "hashlab_empire_v1";
@@ -599,7 +601,26 @@ const PARTS = {
 };
 
 const ELEC_TARIFF = 15; // ₽/кВт·ч
-const RENT_OPTIONS = {garage:12000, office:35000, warehouse:120000};
+const LOCATIONS = [
+  {name:"Гараж",      icon:"🚗", rent:12000,  move:0,        lvl:1,  hash:0},
+  {name:"Офис",       icon:"🏢", rent:25000,  move:150000,   lvl:8,  hash:.15},
+  {name:"Цех",        icon:"🏭", rent:45000,  move:700000,   lvl:15, hash:.30},
+  {name:"Дата-центр", icon:"🖥️", rent:75000,  move:2500000,  lvl:25, hash:.50},
+  {name:"Хост-ферма", icon:"🏗️", rent:110000, move:9000000,  lvl:40, hash:.80},
+  {name:"Мега-центр", icon:"🌆", rent:200000, move:35000000, lvl:60, hash:1.30}
+];
+function getLoc(){ const L = LOCATIONS[G.rent]; return L ? L : LOCATIONS[0]; }
+function getLocationHash(){ return getLoc().hash; }
+function moveTo(i){
+  const L = LOCATIONS[i]; if(!L) return;
+  if(i === G.rent){ addLog("Вы уже здесь","info"); return; }
+  if(i < G.rent){ addLog("Назад не переезжают","bad"); return; }
+  if(G.playerLevel < L.lvl){ addLog(`Переезд в «${L.name}» требует ${L.lvl} уровня`,"warn"); renderBills(); return; }
+  if(!isFinite(G.money) || G.money < L.move){ addLog("Не хватает на переезд","bad"); renderBills(); return; }
+  G.money -= L.move; G.rent = i;
+  addLog(`Переезд в «${L.name}»! +${Math.round(L.hash*100)}% хеша`,"good");
+  chime(1400,.2,.05); renderBills(); updateHeader();
+}
 const INTERNET_COST = 4000;
 const TAX_RATE = 0.06;
 
@@ -839,7 +860,7 @@ const G = {
   fermShutdownUntil: 0,
   totalEnergyPaid: 0,
   lastBillTick: Date.now(),
-  rent: "garage",
+  rent: 0,
 
   coins:{TAP:0,DGC:0,ETX:0,BTX:0},
   costBasis:{TAP:0,DGC:0,ETX:0,BTX:0},
@@ -852,12 +873,12 @@ const G = {
   selectedCoin:"TAP",
 
   upgrades:{
-    blade:{level:1,baseCost:15000,mult:2.4,max:10,name:"Лопасти",icon:"🌀",desc:"Сильнее тап"},
-    asic:{level:1,baseCost:25000,mult:2.4,max:10,name:"ASIC",icon:"⚙️",desc:"+2 хеша/сек"},
-    luck:{level:1,baseCost:40000,mult:2.4,max:10,name:"Удача",icon:"🍀",desc:"+1.5% шанс"},
-    reward:{level:1,baseCost:55000,mult:2.4,max:10,name:"Награда",icon:"💎",desc:"+25% к награде"},
-    cooling:{level:1,baseCost:60000,mult:2.4,max:10,name:"Охлажд.",icon:"❄️",desc:"-12% нагрева"},
-    auto:{level:0,baseCost:120000,mult:2.4,max:10,name:"Автопоток",icon:"🤖",desc:"+0.5 хеша/сек"}
+    blade:{level:1,baseCost:15000,mult:2.6,max:50,name:"Лопасти",icon:"🌀",desc:"Сильнее тап"},
+    asic:{level:1,baseCost:25000,mult:2.6,max:50,name:"ASIC",icon:"⚙️",desc:"+2 хеша/сек"},
+    luck:{level:1,baseCost:40000,mult:2.6,max:50,name:"Удача",icon:"🍀",desc:"+1.5% шанс"},
+    reward:{level:1,baseCost:55000,mult:2.6,max:50,name:"Награда",icon:"💎",desc:"+25% к награде"},
+    cooling:{level:1,baseCost:60000,mult:2.6,max:50,name:"Охлажд.",icon:"❄️",desc:"-12% нагрева"},
+    auto:{level:0,baseCost:120000,mult:2.6,max:50,name:"Автопоток",icon:"🤖",desc:"+0.5 хеша/сек"}
   },
   upgradeBuys:0,
   shopBought:{},
@@ -906,6 +927,7 @@ const G = {
   seasonEndsAt: Date.now()+14*24*60*60*1000,
 
   challengesDone:{},
+  contractsClaimed:{},
 
   musicOn:false,
   lastSaveTime:Date.now(),
@@ -1035,6 +1057,7 @@ function getBaseHashRate(){
   r *= (1 + cardBonus().hash/100);
   r += totalRigHash();
   r *= (1 + weatherBonus().hashRate);
+  r *= (1 + getLocationHash());
   r *= prestigeMult() * G.hashMult;
   return r;
 }
@@ -1336,7 +1359,7 @@ function updateBills(){
   const kwh = totalPower/1000 * dt/3600;
   G.energyBill += kwh * ELEC_TARIFF;
   // Аренда (каждую минуту)
-  G.rentBill += RENT_OPTIONS[G.rent]/60 * dt;
+  G.rentBill += getLoc().rent/60 * dt;
   // Интернет
   G.internetBill += INTERNET_COST/60 * dt;
 }
@@ -1345,18 +1368,21 @@ function renderBills(){
   const power = G.rigs.reduce((s,r)=>s+(r.broken?0:r.power),0);
   $("billsList").innerHTML = `
     <div class="item-card"><div class="item-icon">⚡</div><div class="item-main"><div class="item-name">Электричество</div><div class="item-desc">${fmt(power)} Вт · тариф ${ELEC_TARIFF}₽/кВт·ч</div></div><div style="font-size:14px;font-weight:900;color:var(--gold)">${fmt(G.energyBill,1)}₽</div></div>
-    <div class="item-card"><div class="item-icon">🏠</div><div class="item-main"><div class="item-name">Аренда (${G.rent==="garage"?"гараж":G.rent==="office"?"офис":"склад"})</div><div class="item-desc">${RENT_OPTIONS[G.rent]}₽/мес</div></div><div style="font-size:14px;font-weight:900;color:var(--gold)">${fmt(G.rentBill,1)}₽</div></div>
+    <div class="item-card"><div class="item-icon">${getLoc().icon}</div><div class="item-main"><div class="item-name">Аренда (${getLoc().name})</div><div class="item-desc">${getLoc().rent}₽/мес · +${Math.round(getLoc().hash*100)}% хеша</div></div><div style="font-size:14px;font-weight:900;color:var(--gold)">${fmt(G.rentBill,1)}₽</div></div>
     <div class="item-card"><div class="item-icon">🌐</div><div class="item-main"><div class="item-name">Интернет</div><div class="item-desc">${INTERNET_COST}₽/мес</div></div><div style="font-size:14px;font-weight:900;color:var(--gold)">${fmt(G.internetBill,1)}₽</div></div>
     <div class="item-card"><div class="item-icon">🏛️</div><div class="item-main"><div class="item-name">Налог</div><div class="item-desc">6% с дохода</div></div><div style="font-size:14px;font-weight:900;color:var(--gold)">${fmt(G.taxBill,1)}₽</div></div>
     <div class="item-card" style="border-color:rgba(239,68,68,.5)"><div class="item-icon">💸</div><div class="item-main"><div class="item-name">ИТОГО К ОПЛАТЕ</div><div class="item-desc">Неоплаченных счетов: ${G.unpaidBills}</div></div><div style="font-size:16px;font-weight:900;color:var(--red)">${fmt(total,1)}₽</div></div>
     <button class="btn buy" style="width:100%;margin-top:8px;padding:12px" onclick="payAllBills()">Оплатить всё (${fmt(total,0)}₽)</button>
-    <div style="margin-top:12px;font-size:11px;color:var(--muted);margin-bottom:6px">Помещение:</div>
-    <div style="display:flex;gap:5px">
-      ${Object.entries(RENT_OPTIONS).map(([k,v])=>`<button class="btn ${G.rent===k?"buy":""}" style="flex:1;padding:8px" onclick="setRent('${k}')">${k==="garage"?"Гараж":k==="office"?"Офис":"Склад"}<br><span style="font-size:9px">${fmt(v)}₽/мес</span></button>`).join("")}
+    <div style="margin-top:12px;font-size:11px;color:var(--muted);margin-bottom:6px">Помещение (переезд за деньги, нужен уровень):</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap">
+      ${LOCATIONS.map((L,i)=>`
+        <button class="btn ${i===G.rent?"buy":""}" style="flex:1;min-width:110px;padding:8px" onclick="moveTo(${i})" ${i<=G.rent?"disabled":""}>
+          ${L.icon} ${L.name}<br><span style="font-size:9px">ур.${L.lvl} · ${fmt(L.move)}₽ · +${Math.round(L.hash*100)}%</span>
+        </button>`).join("")}
     </div>
   `;
 }
-function setRent(k){ G.rent = k; addLog(`Аренда: ${k}`,"info"); renderBills(); }
+function setRent(k){ const i = Number(k); if(LOCATIONS[i]) moveTo(i); }
 function payAllBills(){
   const total = G.energyBill + G.rentBill + G.internetBill + G.taxBill;
   if(!isFinite(total) || total <= 0){ addLog("Нечего оплачивать","info"); return; }
@@ -2083,7 +2109,7 @@ function startChallenge(id){
 }
 
 /* ================= ПРЕСТИЖ ================= */
-function canPrestige(){ return G.totalHashes >= 500000; }
+function canPrestige(){ return G.totalHashes >= 2000000; }
 function getPrestigeHashes(){ return Math.floor(Math.sqrt(G.totalHashes/500)); }
 function doPrestige(){
   if(!canPrestige()) return;
@@ -2095,12 +2121,12 @@ function doPrestige(){
   G.costBasis = {TAP:0,DGC:0,ETX:0,BTX:0};
   G.avgPrice = {TAP:0,DGC:0,ETX:0,BTX:0};
   G.upgrades = {
-    blade:{level:1,baseCost:15000,mult:2.4,max:10,name:"Лопасти",icon:"🌀",desc:"Сильнее тап"},
-    asic:{level:1,baseCost:25000,mult:2.4,max:10,name:"ASIC",icon:"⚙️",desc:"+2 хеша/сек"},
-    luck:{level:1,baseCost:40000,mult:2.4,max:10,name:"Удача",icon:"🍀",desc:"+1.5% шанс"},
-    reward:{level:1,baseCost:55000,mult:2.4,max:10,name:"Награда",icon:"💎",desc:"+25% к награде"},
-    cooling:{level:1,baseCost:60000,mult:2.4,max:10,name:"Охлажд.",icon:"❄️",desc:"-12% нагрева"},
-    auto:{level:0,baseCost:120000,mult:2.4,max:10,name:"Автопоток",icon:"🤖",desc:"+0.5 хеша/сек"}
+    blade:{level:1,baseCost:15000,mult:2.6,max:50,name:"Лопасти",icon:"🌀",desc:"Сильнее тап"},
+    asic:{level:1,baseCost:25000,mult:2.6,max:50,name:"ASIC",icon:"⚙️",desc:"+2 хеша/сек"},
+    luck:{level:1,baseCost:40000,mult:2.6,max:50,name:"Удача",icon:"🍀",desc:"+1.5% шанс"},
+    reward:{level:1,baseCost:55000,mult:2.6,max:50,name:"Награда",icon:"💎",desc:"+25% к награде"},
+    cooling:{level:1,baseCost:60000,mult:2.6,max:50,name:"Охлажд.",icon:"❄️",desc:"-12% нагрева"},
+    auto:{level:0,baseCost:120000,mult:2.6,max:50,name:"Автопоток",icon:"🤖",desc:"+0.5 хеша/сек"}
   };
   G.upgradeBuys = 0;
   G.shopBought = {}; G.flags = {};
@@ -2348,7 +2374,7 @@ function showDailyModal(){
 /* ================= ПРОФИЛЬ ================= */
 function showProfileModal(){
   const title = G.activeTitle ? TITLES.find(t=>t.id===G.activeTitle) : null;
-  const rentName = {garage:"Гараж",office:"Офис",warehouse:"Склад"}[G.rent];
+  const rentName = getLoc().name;
   showModal(`
     <div class="modal-head">
       <div class="modal-icon" style="color:var(--cyan)">👤</div>
@@ -2655,6 +2681,63 @@ function gameLoop(now){
   requestAnimationFrame(gameLoop);
 }
 
+/* ================= КОНТРАКТЫ ================= */
+const CONTRACTS = [
+  {id:"c_lvl10", name:"Воротила",   icon:"📈", desc:"Достигни 10 уровня игрока",        metric:"playerLevel", goal:10,   reward:1500000,  lvl:5},
+  {id:"c_hashM", name:"Миллионер хеша", icon:"⛏️", desc:"Намайни 1 000 000 хешей",      metric:"totalHashes", goal:1000000, reward:5000000, lvl:10},
+  {id:"c_trades",name:"Титан рынка", icon:"💱", desc:"Проведи 250 сделок",              metric:"totalTrades", goal:250,   reward:8000000,  lvl:12},
+  {id:"c_crit",  name:"Крит-бог",    icon:"💥", desc:"Выбей 1000 критических хешей",    metric:"totalCrits",  goal:1000,  reward:15000000, lvl:16},
+  {id:"c_boss",  name:"Охотник",     icon:"👹", desc:"Убей 40 боссов",                  metric:"bossKills",   goal:40,    reward:20000000, lvl:20},
+  {id:"c_hashB", name:"Гигаферма",   icon:"🏭", desc:"Намайни 25 000 000 хешей",        metric:"totalHashes", goal:25000000, reward:60000000, lvl:30},
+  {id:"c_rig",   name:"Промышленность", icon:"🏗️", desc:"Собери 20 ригов",             metric:"rigsOwned",   goal:20,    reward:50000000, lvl:25},
+  {id:"c_prest", name:"Вечность",    icon:"🌟", desc:"Сделай 3 престижа",               metric:"prestige",    goal:3,     reward:99999999, lvl:1}
+];
+G.contractsClaimed = G.contractsClaimed || {};
+function contractProgress(c){
+  if(c.metric === "rigsOwned") return G.rigs ? G.rigs.length : 0;
+  if(c.metric === "prestige") return G.prestige ? G.prestige.level : 0;
+  return G[c.metric] || 0;
+}
+function claimContract(id){
+  const c = CONTRACTS.find(x=>x.id===id); if(!c) return;
+  if(G.playerLevel < c.lvl){ addLog(`Контракт откроется на ${c.lvl} уровне`,"warn"); return; }
+  if(G.contractsClaimed[id]){ addLog("Уже выполнен","info"); return; }
+  if(contractProgress(c) < c.goal){ addLog("Цель ещё не достигнута","warn"); return; }
+  G.contractsClaimed[id] = true;
+  G.money += c.reward;
+  addFeed(`📋 Контракт «${c.name}» выполнен! +${fmt(c.reward)}₽`,"loot","★");
+  addLog(`Контракт: ${c.name} +${fmt(c.reward)}₽`,"good");
+  chime(1600,.25,.07);
+  buildContracts();
+}
+function buildContracts(){
+  $("contractsList").innerHTML = `
+    <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Долгосрочные контракты — большие цели на сотни тысяч хешей. Награды выплачиваются единожды.</div>
+    ${CONTRACTS.map(c=>{
+      const prog = contractProgress(c);
+      const pct = Math.min(100, Math.round(prog/c.goal*100));
+      const done = G.contractsClaimed[c.id];
+      const locked = G.playerLevel < c.lvl;
+      return `<div class="item-card ${done?"bought":pct>=100?"available":""}" style="display:block">
+        <div style="display:flex;gap:10px;align-items:center">
+          <div style="font-size:20px">${c.icon}</div>
+          <div style="flex:1">
+            <div class="item-name">${c.name} ${done?"✓":""}</div>
+            <div class="item-desc">${c.desc}</div>
+          </div>
+          <div style="font-size:14px;font-weight:900;color:var(--gold)">${fmt(c.reward)}₽</div>
+        </div>
+        <div style="height:6px;background:rgba(255,255,255,.08);border-radius:4px;margin:8px 0 4px"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:4px"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)">
+          <span>${locked?("Требуется ур."+c.lvl):(fmt(prog,0)+" / "+fmt(c.goal,0))}</span>
+          <span>${pct}%</span>
+        </div>
+        <button class="item-buy" style="margin-top:8px" onclick="claimContract('${c.id}')" ${locked||done||pct<100?"disabled":""}>${done?"✓ Выполнен":pct<100?"В процессе":"Забрать"}</button>
+      </div>`;
+    }).join("")}
+  `;
+}
+
 /* ================= TABS ================= */
 document.querySelectorAll(".tab-btn").forEach(btn=>{
   btn.addEventListener("click", ()=>{
@@ -2669,6 +2752,7 @@ document.querySelectorAll(".tab-btn").forEach(btn=>{
     if(tab === "auction") buildAuction();
     if(tab === "season") buildSeason();
     if(tab === "challenges") buildChallenges();
+    if(tab === "contracts") buildContracts();
     if(tab === "prestige") buildPrestige();
     if(tab === "hardware") renderHardware();
     if(tab === "farm"){ renderBuild(); renderRigs(); }
@@ -2763,6 +2847,7 @@ function init(){
   buildAuction();
   buildSeason();
   buildChallenges();
+  buildContracts();
   renderBuild();
   renderRigs();
   renderBills();
