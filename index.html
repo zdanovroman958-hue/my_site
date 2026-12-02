@@ -404,6 +404,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 <button class="tab-btn" data-tab="contracts">📋 Контракты</button>
 <button class="tab-btn" data-tab="prestige">🌟 Престиж</button>
 <button class="tab-btn" data-tab="manage">🛠️ Управление</button>
+<button class="tab-btn" data-tab="stats">📊 Статистика</button>
   </div>
 
   <div class="tab-content active" id="tab-upgrades"><div class="grid-cards" id="upgradeList"></div></div>
@@ -519,6 +520,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
   <div class="tab-content" id="tab-prestige"><div id="prestigePanel"></div></div>
   <div class="tab-content" id="tab-contracts"><div id="contractsList"></div></div>
   <div class="tab-content" id="tab-manage"><div id="managePanel"></div></div>
+  <div class="tab-content" id="tab-stats"><div id="statsPanel"></div></div>
 
   <div class="log" id="log"></div>
 </section>
@@ -1029,6 +1031,9 @@ const G = {
   order:null,
   autoClaim:false,
   theme:"dark",
+  abilities:{timeWarp:{unlocked:false,until:0},luckBoost:{unlocked:false,until:0},rewardBoost:{unlocked:false,until:0}},
+  records:{maxMoney:0,bestCombo:0,maxHashesPerSec:0},
+  statsSeries:{t:[],h:[],m:[]},
 
   musicOn:false,
   lastSaveTime:Date.now(),
@@ -1068,6 +1073,7 @@ function save(){
       musicOn:G.musicOn,
       managers:G.managers, farmUpgrades:G.farmUpgrades, autoClaim:G.autoClaim, theme:G.theme,
       contractsClaimed:G.contractsClaimed, lifetimeHashes:G.lifetimeHashes,
+      abilities:G.abilities, records:G.records,
       quests:G.quests.map(q=>({id:q.id,claimed:q.claimed})),
       lastSaveTime:G.lastSaveTime
     };
@@ -1086,7 +1092,8 @@ function load(){
       "playerLevel","playerXP","skillPoints","skills","inventory","rigs","cards","dust","missionIndex",
       "npcTrust","npcQuestsDone","weather","weatherEndsAt","lastDailyClaim","dailyStreak",
       "seasonLevel","seasonXP","seasonEndsAt","challengesDone","musicOn",
-      "managers","farmUpgrades","autoClaim","theme","contractsClaimed","lastSaveTime","lifetimeHashes"];
+      "managers","farmUpgrades","autoClaim","theme","contractsClaimed","lastSaveTime","lifetimeHashes",
+      "abilities","records","statsSeries"];
     keys.forEach(k => { if(s[k]!==undefined) G[k]=s[k]; });
     if(s.flags) Object.assign(G.flags, s.flags);
     if(s.upgrades) for(const k of Object.keys(G.upgrades)) if(s.upgrades[k]) G.upgrades[k].level=s.upgrades[k];
@@ -1159,7 +1166,7 @@ function npcBonus(){
 }
 
 function totalRigHash(){
-  return G.rigs.reduce((s,r)=>s+(r.broken?0:r.hash*(r.condition/100)*(1+rigSynergy(r))),0);
+  return G.rigs.reduce((s,r)=>s+(r.broken?0:r.hash*(r.condition/100)*(1+rigSynergy(r))*ocHash(r)),0);
 }
 function getBaseHashRate(){
   let r = 1 + (G.upgrades.asic.level-1)*2 + G.upgrades.auto.level*.5;
@@ -1172,7 +1179,7 @@ function getBaseHashRate(){
 r *= (1 + weatherBonus().hashRate);
   r *= (1 + getLocationHash());
   r *= eraMult();
-  r *= farmHashBonus();
+  r *= farmHashBonus() * abilityMult().h * (1 + elementSetBonus().hash);
   return r;
 }
 function getEffectiveRate(){
@@ -1189,7 +1196,7 @@ function getChance(coin=G.selectedCoin){
   const perk = perkLevel("p_luck")*.02;
   const sk = skillBonus().successChance;
   const w = weatherBonus().chanceMod||0;
-  return clamp(base + luck + shop + perk + sk + w + G.baseChanceBonus + (G.farmUpgrades.luck||0)*.01, .01, .85);
+  return clamp(base + luck + shop + perk + sk + w + G.baseChanceBonus + (G.farmUpgrades.luck||0)*.01 + elementSetBonus().crit + abilityMult().l, .01, .85);
 }
 function getReward(coin=G.selectedCoin){
   const base = COINS[coin].baseReward;
@@ -1197,14 +1204,14 @@ function getReward(coin=G.selectedCoin){
   const shop = (G.flags.timeDilation?1.25:1)*(G.flags.fortune?1.5:1);
   const perk = 1 + perkLevel("p_boost")*.1;
   const halving = Math.pow(.7, G.halvingCount);
-  return base * upg * shop * G.baseRewardMult * perk * prestigeMult() * halving * (1 + cardBonus().reward/100) * eraMult() * farmRewardBonus();
+  return base * upg * shop * G.baseRewardMult * perk * prestigeMult() * halving * (1 + cardBonus().reward/100) * eraMult() * farmRewardBonus() * abilityMult().r * (1 + elementSetBonus().reward);
 }
 function getHeatGain(coin){
   const cool = 1 - (G.upgrades.cooling.level-1)*.12;
   const turbo = G.flags.turboCooler ? .7 : 1;
   const sk = 1 - skillBonus().heat;
   const w = 1 + (weatherBonus().heat||0);
-  return G.boost * 22 * COINS[coin].heatMult * Math.max(.15, cool*turbo*sk*w);
+  return G.boost * 22 * COINS[coin].heatMult * Math.max(.15, cool*turbo*sk*w) * (1 - elementSetBonus().cool);
 }
 function getUpgradeCost(k){
   const u = G.upgrades[k];
@@ -1453,6 +1460,7 @@ function renderRigs(){
         </select>
         <button class="btn" onclick="repairRig(${i})" ${r.condition>=99?"disabled":""}>Ремонт ${fmt(2000+r.condition*30)}₽</button>
         <button class="btn" onclick="sellRig(${i})">Продать</button>
+        <button class="btn buy" onclick="buyOverclock(${i})" ${(r.mk||0)>=3?"disabled":""}>${(r.mk||0)>=3?"Mk 3 MAX":`Оверклок Mk-${(r.mk||0)+1} (${fmt(ocCost(r))}₽)`}</button>
       </div>
     </div>
   `).join("") || `<div style="font-size:11px;color:var(--muted)">Нет ригов. Собери первый во вкладке Сборка.</div>`;
@@ -1721,6 +1729,7 @@ function defeatBoss(){
   let rarity = type.id==="rich"?"legendary":pick(["rare","rare","epic"]);
   giveLootBox(rarity);
   if(Math.random() < .5 + G.prestige.level*.05) dropBossComponent();
+  dropBossTierLoot();
   addFeed(`👹 ${type.name} УБИТ! +${fmt(bonusMoney)}₽ + ${rarity}`,"loot","★");
   addLog(`Босс (${type.name}) убит +${fmt(bonusMoney)}₽`,"good");
   chime(1600,.3,.08);
@@ -2744,7 +2753,7 @@ function tickBlades(dt){
 
 /* ================= MAIN LOOP ================= */
 let lastFrame = performance.now();
-let marketAcc=0, saveAcc=0, chartAcc=0, uiAcc=0, achAcc=0, questAcc=0, missionAcc=0;
+let marketAcc=0, saveAcc=0, chartAcc=0, uiAcc=0, achAcc=0, questAcc=0, missionAcc=0, statsAcc=0;
 
 function gameLoop(now){
   const dt = Math.min(.1, (now-lastFrame)/1000);
@@ -2803,7 +2812,7 @@ function gameLoop(now){
     const heatMult = r.heat > 95 ? 5 : 1;
     r.condition = Math.max(0, r.condition - .005*dt*heatMult);
     // Нагрев
-    r.heat = clamp(r.heat + (r.power/10)*dt - .3*dt, 0, 100);
+    r.heat = clamp(r.heat + (r.power/10)*dt*ocHeat(r) - .3*dt, 0, 100);
     if(r.condition <= 0){ r.broken = true; addLog(`${r.name} сломался!`,"bad"); }
     // Случайная поломка
     if(Math.random() < .005*dt*(1 + r.defectRisk)){
@@ -2918,6 +2927,10 @@ function gameLoop(now){
   // Сейв
   saveAcc += dt;
   if(saveAcc >= 5){ saveAcc = 0; save(); }
+
+  // Статистика
+  statsAcc += dt;
+  if(statsAcc >= 10){ statsAcc = 0; sampleStats(); }
 
   requestAnimationFrame(gameLoop);
 }
@@ -3087,6 +3100,8 @@ function renderManage(){
     ${managers}
     <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 8px">Модернизация фермы</div>
     ${upgrades}
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 8px">Активные способности</div>
+    <div id="abilityBlock"></div>
     <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 8px">Настройки</div>
     <div class="item-card" style="display:block">
       <div style="display:flex;gap:8px;align-items:center">
@@ -3103,6 +3118,7 @@ function renderManage(){
       </div>
     </div>
   `;
+  renderAbilities();
 }
 function toggleTheme(){
   G.theme = G.theme === "light" ? "dark" : "light";
@@ -3115,20 +3131,29 @@ function generateOrder(){
   const coin = pick(pool);
   const scale = coin==="TAP"?1:coin==="DGC"?0.12:coin==="ETX"?0.02:0.005;
   const qty = Math.max(1, Math.floor((150 + Math.random()*2500) * scale));
-  G.order = {coin, qty, mult: 1+(Math.random()*.4+.1), until: Date.now() + 5*60000};
+  const type = Math.random()<.5 ? "buy" : "sell";
+  const mult = type==="sell" ? 1+(Math.random()*.4+.1) : .7+(Math.random()*.22);
+  G.order = {coin, qty, type, mult, until: Date.now() + 5*60000};
   renderExchangeOrder();
 }
 function fulfillOrder(manual){
   const o = G.order; if(!o){ addLog("Нет заказа","info"); return; }
-  if(G.coins[o.coin] < o.qty){ addLog("Не хватает монет для заказа","bad"); return; }
-  const payout = o.qty * G.prices[o.coin] * o.mult;
-  G.coins[o.coin] -= o.qty;
-  G.costBasis[o.coin] = Math.max(0, G.costBasis[o.coin] - o.qty*G.avgPrice[o.coin]);
-  G.avgPrice[o.coin] = G.costBasis[o.coin]/Math.max(1e-9, G.coins[o.coin]);
-  G.money += payout; G.totalTrades++; taxIncome(payout*.5);
-  addLog(`Заказ выполнен: +${fmt(payout)}₽ (${o.qty} ${o.coin})`,"good");
-  chime(1400,.2,.06);
-  G.order = null;
+  const sum = o.qty * G.prices[o.coin] * o.mult;
+  if(o.type==="sell"){
+    if(G.coins[o.coin] < o.qty){ addLog("Не хватает монет для заказа","bad"); return; }
+    G.coins[o.coin] -= o.qty;
+    G.costBasis[o.coin] = Math.max(0, G.costBasis[o.coin] - o.qty*G.avgPrice[o.coin]);
+    G.avgPrice[o.coin] = G.costBasis[o.coin]/Math.max(1e-9, G.coins[o.coin]);
+    G.money += sum; G.totalTrades++; taxIncome(sum*.5);
+    addLog(`Заказ (продажа): +${fmt(sum)}₽ за ${o.qty} ${o.coin}`,"good");
+  } else {
+    if(G.money < sum){ addLog("Не хватает денег на заказ","bad"); return; }
+    G.money -= sum; G.coins[o.coin] += o.qty;
+    G.costBasis[o.coin] += sum; G.avgPrice[o.coin] = G.costBasis[o.coin]/Math.max(1e-9, G.coins[o.coin]);
+    G.totalTrades++;
+    addLog(`Заказ (покупка): ${o.qty} ${o.coin} за ${fmt(sum)}₽`,"good");
+  }
+  chime(1400,.2,.06); G.order = null;
   renderExchangeOrder(); updateHeader();
 }
 function renderExchangeOrder(){
@@ -3136,15 +3161,17 @@ function renderExchangeOrder(){
   if(!G.order){ el.innerHTML = `<button class="btn" style="width:100%" onclick="generateOrder()">📋 Сгенерировать торговый заказ</button>`; return; }
   const o = G.order;
   const secs = Math.max(0, Math.round((o.until-Date.now())/1000));
-  const can = G.coins[o.coin] >= o.qty;
+  const buy = o.type==="buy";
+  const sum = o.qty * G.prices[o.coin] * o.mult;
+  const ok = buy ? G.money >= sum : G.coins[o.coin] >= o.qty;
   el.innerHTML = `
     <div class="item-card" style="display:block;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-        <div style="font-size:12px;font-weight:800">📋 Заказ: ${o.qty} ${o.coin} за <span style="color:var(--gold)">+${Math.round((o.mult-1)*100)}%</span></div>
+        <div style="font-size:12px;font-weight:800">${buy?"🛒 Купить:":"📤 Продать:"} ${o.qty} ${o.coin} за <span style="color:${buy?"var(--green)":"var(--gold)"}">${buy?("−"+Math.round((1-o.mult)*100)+"%"):("+"+Math.round((o.mult-1)*100)+"%")}</span></div>
         <div style="font-size:10px;color:${secs<60?"var(--red)":"var(--muted)"};white-space:nowrap">${secs}с</div>
       </div>
-      <div style="font-size:10px;color:var(--muted)">Принесёт: ~${fmt(o.qty*G.prices[o.coin]*o.mult)}₽ · у тебя ${fmt(G.coins[o.coin],2)} ${o.coin} по ${G.prices[o.coin].toFixed(2)}₽</div>
-      <button class="btn buy" style="width:100%;margin-top:6px" onclick="fulfillOrder(true)" ${!can?"disabled":""}>Продать по заказу</button>
+      <div style="font-size:10px;color:var(--muted)">Сумма: ~${fmt(sum)}₽ · цена ${G.prices[o.coin].toFixed(2)}₽</div>
+      <button class="btn buy" style="width:100%;margin-top:6px" onclick="fulfillOrder(true)" ${!ok?"disabled":""}>${buy?"Купить по заказу":"Продать по заказу"}</button>
     </div>`;
 }
 function orderTick(dt){
@@ -3164,6 +3191,143 @@ function rigSynergy(rig){
   return b;
 }
 
+/* ================= СПОСОБНОСТИ ================= */
+const ABILITIES = [
+  {id:"timeWarp",   name:"Тайм-варп",    icon:"⏩", desc:"×2 хешрейт на 30с", cost:3000000, dur:30},
+  {id:"rewardBoost",name:"Удача робота", icon:"💎", desc:"+50% награда на 20с", cost:2000000, dur:20},
+  {id:"luckBoost",  name:"Фарт-буст",    icon:"🍀", desc:"+30% шанс на 20с",  cost:1500000, dur:20}
+];
+function unlockAbility(id){
+  const a=ABILITIES.find(x=>x.id===id); if(!a) return;
+  if(G.abilities[id].unlocked){ addLog("Уже открыто","info"); return; }
+  if(G.money<a.cost){ addLog("Не хватает","bad"); return; }
+  G.money-=a.cost; G.abilities[id].unlocked=true;
+  addLog(`Способность открыта: ${a.name}`,"good"); renderManage(); updateHeader();
+}
+function useAbility(id){
+  const a=ABILITIES.find(x=>x.id===id); if(!a) return;
+  const st=G.abilities[id];
+  if(!st.unlocked){ addLog("Сначала открой способность","warn"); return; }
+  if(Date.now()<st.until+90000){ addLog("Перезарядка","warn"); return; }
+  st.until=Date.now()+a.dur*1000;
+  addLog(`Активна способность: ${a.name}`,"good"); chime(1400,.2,.05); renderManage();
+}
+function abilityMult(){
+  const now=Date.now(); return { h:G.abilities.timeWarp.until>now?2:1, r:G.abilities.rewardBoost.until>now?1.5:1, l:G.abilities.luckBoost.until>now?.3:0 };
+}
+function renderAbilities(){
+  const el=$("abilityBlock"); if(!el) return;
+  const now=Date.now();
+  el.innerHTML=ABILITIES.map(a=>{
+    const st=G.abilities[a.id];
+    const onCd=st.unlocked && now<st.until+90000;
+    const active=st.until>now;
+    const cdLeft=Math.ceil((st.until+90000-now)/1000);
+    const d=active?`Активна ${Math.ceil((st.until-now)/1000)}с`:(onCd?`Перезарядка ${cdLeft}с`:(st.unlocked?"Готово":"Не открыто"));
+    return `<div class="item-card" style="display:block">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="font-size:20px">${a.icon}</div>
+        <div style="flex:1"><div style="font-weight:800">${a.name} ${active?"🔥":""}</div><div style="font-size:10px;color:var(--muted)">${a.desc}</div>
+        <div style="font-size:10px;color:${active?"var(--green)":onCd?"var(--orange)":"var(--muted)"}">${d}</div></div>
+        <div style="display:flex;flex-direction:column;gap:4px;min-width:110px">
+          <button class="btn buy" onclick="useAbility('${a.id}')" ${!st.unlocked||onCd?"disabled":""}>Активировать</button>
+          ${!st.unlocked?`<button class="btn" onclick="unlockAbility('${a.id}')">Открыть (${fmt(a.cost)}₽)</button>`:""}
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* ================= СТИХИЙНЫЕ СЕТЫ КАРТ ================= */
+function getElementSets(){
+  const counts={fire:0,water:0,earth:0,air:0};
+  for(const c of CARDS){ if((G.cards[c.id]||0)>0) counts[c.element]++; }
+  const tier=n=>n>=5?3:n>=3?2:n>=2?1:0;
+  const t=t=>[0,.03,.08,.15][t];
+  return {
+    fire:{n:counts.fire, t:tier(counts.fire), hash:[0,.03,.08,.15][tier(counts.fire)]},
+    earth:{n:counts.earth, t:tier(counts.earth), reward:[0,.03,.08,.15][tier(counts.earth)]},
+    air:{n:counts.air, t:tier(counts.air), crit:[0,1,2,4][tier(counts.air)]},
+    water:{n:counts.water, t:tier(counts.water), cool:[0,.05,.12,.20][tier(counts.water)]}
+  };
+}
+function elementSetBonus(){ const s=getElementSets(); return {hash:s.fire.hash, reward:s.earth.reward, crit:s.air.crit, cool:s.water.cool}; }
+
+/* ================= ОВЕРКЛОК РИГОВ ================= */
+function ocCost(rig){ return Math.floor(3000000*Math.pow(3, rig.mk||0)); }
+function buyOverclock(rigIdx){
+  const rig=G.rigs[rigIdx]; if(!rig) return;
+  if((rig.mk||0)>=3){ addLog("Максимальный оверклок","warn"); return; }
+  const cost=ocCost(rig);
+  if(G.money<cost){ addLog("Не хватает на оверклок","bad"); return; }
+  G.money-=cost; rig.mk=(rig.mk||0)+1; recalcRig(rig);
+  addLog(`${rig.name} оверклокнут до Mk-${rig.mk} (+${Math.round(rig.mk*30)}% хеша)`,"good");
+  chime(1500,.2,.06); renderRigs(); updateHeader();
+}
+function ocHash(rig){ return 1+(rig.mk||0)*.30; }
+function ocHeat(rig){ return 1+(rig.mk||0)*.12; }
+
+/* ================= ТИРОВЫЕ БОССЫ И УНИКАЛЬНЫЙ ДРОП ================= */
+const EXCLUSIVE_PARTS = [
+  {id:"proto_gpu",name:"Прототип GPU-X", price:8000000,hash:900,power:600,defectRisk:.05,lvl:40,exclusive:true,cat:"gpu"},
+  {id:"neon_accel",name:"Неоновый ускоритель",price:5000000,hash:400,power:350,defectRisk:.06,lvl:36,exclusive:true,cat:"gpu"},
+  {id:"quantum_cool",name:"Квантовый кулер",price:3000000,cooling:.9,defectRisk:.03,lvl:34,exclusive:true,cat:"cool"}
+];
+function bossTier(){ return Math.min(5, Math.floor(G.bossKills/5)); }
+function dropBossTierLoot(){
+  if(Math.random() > .25 + bossTier()*.1) return;
+  const part = pick(EXCLUSIVE_PARTS);
+  G.inventory.push({...part, uid:"excl_"+Date.now()+"_"+Math.random().toString(36).slice(2,5), condition:"new", priceMult:1});
+  addLog(`💠 Уникальный дроп с босса: ${part.name}!`,"good");
+}
+
+/* ================= СТАТИСТИКА ================= */
+function renderStats(){
+  const el=$("statsPanel"); if(!el) return;
+  const s=getElementSets();
+  const setsSummary=["fire","water","earth","air"].map(e=>{
+    const v=e==="fire"?s.fire.hash:e==="water"?s.water.cool:e==="earth"?s.earth.reward:s.air.crit;
+    const nm=e==="fire"?"Хэш":e==="water"?"Охлаждение":e==="earth"?"Награда":"Крит";
+    return `<div style="flex:1;text-align:center;background:rgba(10,14,26,.6);border:1px solid var(--line);border-radius:8px;padding:6px">
+      <div style="font-size:16px">${e==="fire"?"🔥":e==="water"?"💧":e==="earth"?"🌍":"💨"}</div>
+      <div style="font-size:9px;color:var(--muted)">${nm} (${s[e].n} карт)</div>
+      <div style="font-weight:900;color:${s[e].t>=1?"var(--cyan)":"var(--muted)"}">${(v*100).toFixed(0)}%</div>
+    </div>`;
+  }).join("");
+  el.innerHTML=`
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px">Рекорды</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px">
+      <div style="background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);border-radius:9px;padding:8px;text-align:center"><div style="font-size:9px;color:var(--muted);text-transform:uppercase">Макс денег</div><div style="font-size:15px;font-weight:900;color:var(--gold)">${fmt(G.records.maxMoney||0)}₽</div></div>
+      <div style="background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.3);border-radius:9px;padding:8px;text-align:center"><div style="font-size:9px;color:var(--muted);text-transform:uppercase">Лучший комбо</div><div style="font-size:15px;font-weight:900;color:var(--cyan)">x${G.records.bestCombo||0}</div></div>
+      <div style="background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.3);border-radius:9px;padding:8px;text-align:center"><div style="font-size:9px;color:var(--muted);text-transform:uppercase">Пик хешрейта</div><div style="font-size:15px;font-weight:900;color:var(--violet)">${fmt(Math.round(G.records.maxHashesPerSec||0))} <span style="font-size:9px">MH/s</span></div></div>
+    </div>
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px">За всё время</div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:12px">
+      ${[["Хешей (всего)",fmt(G.lifetimeHashes||0)],["Сделок",G.totalTrades||0],["Боссов",G.bossKills||0],["Критов",G.totalCrits||0],["Золотых тапов",G.goldenTaps||0],["Сезонный уровень",G.seasonLevel||1],["Престиж",G.prestige.level||0],["Способности",Object.values(G.abilities).filter(a=>a.unlocked).length+"/3"]].map(([k,v])=>`<div style="background:rgba(10,14,26,.6);border:1px solid var(--line);border-radius:9px;padding:7px 10px;display:flex;justify-content:space-between"><span style="font-size:11px;color:var(--muted)">${k}</span><b style="font-size:12px">${v}</b></div>`).join("")}
+    </div>
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px">Стихийные сеты карт</div>
+    <div style="display:flex;gap:6px;margin-bottom:12px">${setsSummary}</div>
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px">График хешрейта (за сессию)</div>
+    ${svgChart()}
+  `;
+}
+function svgChart(){
+  const h=G.statsSeries.h; if(!h.length) return `<div style="font-size:10px;color:var(--muted)">Пока нет данных</div>`;
+  const W=520,H=110; const w=W/Math.max(1,h.length-1);
+  const mn=Math.min(...h), mx=Math.max(...h); const range=Math.max(1,mx-mn);
+  const pts=h.map((v,i)=>`${(i*w).toFixed(1)},${(H-6-((v-mn)/range)*(H-12)).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;background:rgba(10,14,26,.6);border:1px solid var(--line);border-radius:9px"><polyline points="${pts}" fill="none" stroke="var(--cyan)" stroke-width="2"/></svg>`;
+}
+function sampleStats(){
+  G.statsSeries.h.push(getEffectiveRate());
+  G.statsSeries.m.push(G.money);
+  G.statsSeries.t.push(Date.now());
+  if(G.statsSeries.h.length>120){ G.statsSeries.h.shift(); G.statsSeries.m.shift(); G.statsSeries.t.shift(); }
+  G.records.maxMoney=Math.max(G.records.maxMoney||0, G.money);
+  G.records.bestCombo=Math.max(G.records.bestCombo||0, G.combo);
+  G.records.maxHashesPerSec=Math.max(G.records.maxHashesPerSec||0, getEffectiveRate());
+}
+
 /* ================= TABS ================= */
 document.querySelectorAll(".tab-btn").forEach(btn=>{
   btn.addEventListener("click", ()=>{
@@ -3180,6 +3344,7 @@ document.querySelectorAll(".tab-btn").forEach(btn=>{
     if(tab === "challenges") buildChallenges();
     if(tab === "contracts") buildContracts();
     if(tab === "manage") renderManage();
+    if(tab === "stats") renderStats();
     if(tab === "exchange") renderExchangeOrder();
     if(tab === "prestige") buildPrestige();
     if(tab === "hardware") renderHardware();
@@ -3278,6 +3443,8 @@ function init(){
   buildContracts();
   renderManage();
   renderExchangeOrder();
+  renderStats();
+  renderAbilities();
   renderBuild();
   renderRigs();
   renderBills();
