@@ -733,12 +733,17 @@ function moveTo(i){
 const INTERNET_COST = 1000;
 const TAX_RATE = 0.06;
 const DIFFICULTY = {
-  easy:    { name:"Лёгкий",    startMoney:50000, partMult:0.5,  billMult:0.33, rewardsMult:2.0,  chanceBonus:.05 },
-  normal:  { name:"Нормальный", startMoney:10000, partMult:0.75, billMult:0.60, rewardsMult:1.3,  chanceBonus:.02 },
-  hard:    { name:"Сложный",   startMoney:5000,  partMult:1,    billMult:1,    rewardsMult:1.0,  chanceBonus:0 },
-  hardcore:{ name:"Хардкор",   startMoney:1000,  partMult:1.2,  billMult:1.3,  rewardsMult:.8,   chanceBonus:-.02 }
+  easy:    { name:"Лёгкий",    mult:0.5 },
+  normal:  { name:"Нормальный", mult:1 },
+  hard:    { name:"Сложный",   mult:1.5 },
+  hardcore:{ name:"Хардкор",   mult:2 }
 };
-function diff(){ return DIFFICULTY[G.difficulty] || DIFFICULTY.hardcore; }
+function diff(){
+  const d = DIFFICULTY[G.difficulty] || DIFFICULTY.hardcore;
+  const m = d.mult;
+  return { ...d, partMult:m, billMult:m, rewardsMult:1/m,
+    startMoney: Math.round(50000/m), chanceBonus: +(1-m)*0.05 };
+}
 
 const SHOP_ITEMS = [
   {id:"turboCooler",name:"Турбо-кулер",icon:"❄️",desc:"Нагрев -30%",cost:{TAP:1500},effect:()=>{G.flags.turboCooler=true}},
@@ -3212,7 +3217,7 @@ function renderManage(){
         <div style="font-size:20px">🎚️</div>
         <div style="flex:1"><div style="font-weight:800">Сложность</div><div style="font-size:10px;color:var(--muted)">Влияет на цены, счета, награды и стартовый капитал</div></div>
         <select id="diffSel" onchange="setDifficulty(this.value)" style="background:rgba(30,41,59,.9);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">
-          ${Object.entries(DIFFICULTY).map(([k,v])=>`<option value="${k}" ${G.difficulty===k?"selected":""}>${v.name}</option>`).join("")}
+          ${Object.entries(DIFFICULTY).map(([k,v])=>`<option value="${k}" ${G.difficulty===k?"selected":""}>${v.name} (×${v.mult})</option>`).join("")}
         </select>
       </div>
     </div>
