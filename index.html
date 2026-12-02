@@ -580,14 +580,14 @@ const PARTS = {
     {id:"rtx4090",name:"RTX 4090 24GB",price:210000,hash:240,power:450,defectRisk:.10}
   ],
   cpu:[
-    {id:"r53600",name:"Ryzen 5 3600",price:6000,hash:6,power:65,defectRisk:.04},
-    {id:"i312100",name:"Core i3-12100",price:9000,hash:8,power:60,defectRisk:.04},
-    {id:"r55600",name:"Ryzen 5 5600",price:14000,hash:11,power:65,defectRisk:.04},
-    {id:"i512600k",name:"Core i5-12600K",price:12500,hash:10,power:125,defectRisk:.05},
-    {id:"r75800x3d",name:"Ryzen 7 5800X3D",price:30000,hash:20,power:105,defectRisk:.06},
-    {id:"i714700k",name:"Core i7-14700K",price:42000,hash:18,power:190,defectRisk:.07},
-    {id:"i914900k",name:"Core i9-14900K",price:70000,hash:30,power:253,defectRisk:.09},
-    {id:"r97950x",name:"Ryzen 9 7950X",price:75000,hash:32,power:170,defectRisk:.08}
+    {id:"r53600",name:"Ryzen 5 3600",price:6000,hash:6,power:65,defectRisk:.04,sock:"AM4"},
+    {id:"i312100",name:"Core i3-12100",price:9000,hash:8,power:60,defectRisk:.04,sock:"LGA1700"},
+    {id:"r55600",name:"Ryzen 5 5600",price:14000,hash:11,power:65,defectRisk:.04,sock:"AM4"},
+    {id:"i512600k",name:"Core i5-12600K",price:12500,hash:10,power:125,defectRisk:.05,sock:"LGA1700"},
+    {id:"r75800x3d",name:"Ryzen 7 5800X3D",price:30000,hash:20,power:105,defectRisk:.06,sock:"AM4"},
+    {id:"i714700k",name:"Core i7-14700K",price:42000,hash:18,power:190,defectRisk:.07,sock:"LGA1700"},
+    {id:"i914900k",name:"Core i9-14900K",price:70000,hash:30,power:253,defectRisk:.09,sock:"LGA1700"},
+    {id:"r97950x",name:"Ryzen 9 7950X",price:75000,hash:32,power:170,defectRisk:.08,sock:"AM5"}
   ],
   mb:[
     {id:"b450m",name:"B450M",price:7000,sockets:["AM4"],ramType:"DDR4",pcieSlots:2,power:20},
@@ -626,6 +626,35 @@ const PARTS = {
     {id:"custom",name:"Двойная петля СВО",price:30000,cooling:.65}
   ]
 };
+
+function EXPAND(base, eds){
+  const out=[];
+  for(const p of base){
+    for(let e=0;e<eds.length;e++){
+      const ed=eds[e];
+      const it={...p, id:p.id+"_"+e, name:p.name+ed.suf, price:Math.round(p.price*ed.price)};
+      if(p.hash!=null) it.hash=Math.round(p.hash*ed.hash);
+      if(p.power!=null && ed.power) it.power=Math.round(p.power*ed.power);
+      if(p.watts!=null) it.watts=Math.round(p.watts*ed.watts);
+      if(p.cooling!=null) it.cooling=+(p.cooling*ed.cooling).toFixed(2);
+      if(p.pcieSlots!=null) it.pcieSlots=p.pcieSlots+(ed.pcieSlots||0);
+      out.push(it);
+    }
+  }
+  return out;
+}
+const EDG=[{suf:"",price:1,hash:1,power:1},{suf:" OC",price:1.07,hash:1.12,power:1.05},{suf:" Ti",price:1.22,hash:1.28,power:1.08},{suf:" LHR",price:.91,hash:.97,power:.94},{suf:" Pro",price:1.35,hash:1.42,power:1.10}];
+const EDC=[{suf:"",price:1,hash:1,power:1},{suf:" K",price:1.12,hash:1.14,power:1.08},{suf:" X",price:1.25,hash:1.26,power:1.12},{suf:" 3D",price:1.5,hash:1.42,power:1.30},{suf:" LE",price:.85,hash:.9,power:.9},{suf:" Pro",price:1.38,hash:1.36,power:1.15}];
+const EDM=[{suf:"",price:1,pcieSlots:0},{suf:" Plus",price:1.12,pcieSlots:0},{suf:" Aorus",price:1.28,pcieSlots:1},{suf:" MAX",price:1.18,pcieSlots:0},{suf:" ITX",price:.88,pcieSlots:0},{suf:" TUF",price:1.1,pcieSlots:0},{suf:" ROG",price:1.5,pcieSlots:1},{suf:" Extreme",price:1.8,pcieSlots:1}];
+const EDR=[{suf:"",price:1,hash:1,power:1},{suf:" Pro",price:1.25,hash:1.1,power:1.05},{suf:" RGB",price:1.15,hash:1.02,power:1.02},{suf:" CL16",price:1.3,hash:1.12,power:1.02},{suf:" LE",price:.8,hash:.9,power:.9},{suf:" Max",price:1.6,hash:1.3,power:1.1}];
+const EDP=[{suf:"",price:1,watts:1},{suf:" Bronze",price:1.05,watts:1},{suf:" Silver",price:1.12,watts:1},{suf:" Gold",price:1.3,watts:1},{suf:" Platinum",price:1.5,watts:1},{suf:" Titanium",price:1.8,watts:1.05},{suf:" Compact",price:.8,watts:.9}];
+const EDL=[{suf:"",price:1,cooling:1},{suf:" RGB",price:1.15,cooling:1},{suf:" Pro",price:1.35,cooling:1.2},{suf:" Silent",price:1.1,cooling:1.05},{suf:" Max",price:1.6,cooling:1.3},{suf:" Premium",price:1.9,cooling:1.4},{suf:" Compact",price:.85,cooling:.95},{suf:" II",price:1.4,cooling:1.25}];
+PARTS.gpu = EXPAND(PARTS.gpu, EDG);
+PARTS.cpu = EXPAND(PARTS.cpu, EDC);
+PARTS.mb  = EXPAND(PARTS.mb,  EDM);
+PARTS.ram = EXPAND(PARTS.ram, EDR);
+PARTS.psu = EXPAND(PARTS.psu, EDP);
+PARTS.cool= EXPAND(PARTS.cool, EDL);
 
 const ELEC_TARIFF = 3.75; // ₽/кВт·ч
 const LOCATIONS = [
@@ -767,14 +796,36 @@ const EVENTS = [
 
 const QUEST_POOL = [
   {id:"tap100",text:"100 тапов",target:100,icon:"👆",getProgress:()=>G.tapCount,reward:{money:2000}},
+  {id:"tap500",text:"500 тапов",target:500,icon:"👆",getProgress:()=>G.tapCount,reward:{money:9000}},
+  {id:"tap2000",text:"2000 тапов",target:2000,icon:"👆",getProgress:()=>G.tapCount,reward:{money:30000}},
   {id:"hash200",text:"200 хешей",target:200,icon:"⛏️",getProgress:()=>G.successHashes,reward:{money:3000}},
   {id:"hash1000",text:"1000 хешей",target:1000,icon:"🔨",getProgress:()=>G.successHashes,reward:{money:10000}},
-  {id:"trade5",text:"5 сделок",target:5,icon:"💱",getProgress:()=>G.totalTrades,reward:{money:4000}},
-  {id:"crit5",text:"5 критов",target:5,icon:"⚡",getProgress:()=>G.totalCrits,reward:{money:5000}},
+  {id:"hash5000",text:"5000 хешей",target:5000,icon:"⚒️",getProgress:()=>G.successHashes,reward:{money:40000}},
+  {id:"hash25000",text:"25000 хешей",target:25000,icon:"🏔️",getProgress:()=>G.successHashes,reward:{money:150000}},
+  {id:"hash100k",text:"100000 хешей",target:100000,icon:"🌋",getProgress:()=>G.successHashes,reward:{money:500000}},
+  {id:"trade3",text:"3 сделки",target:3,icon:"💱",getProgress:()=>G.totalTrades,reward:{money:2000}},
+  {id:"trade10",text:"10 сделок",target:10,icon:"💹",getProgress:()=>G.totalTrades,reward:{money:7000}},
+  {id:"trade25",text:"25 сделок",target:25,icon:"📈",getProgress:()=>G.totalTrades,reward:{money:20000}},
+  {id:"trade60",text:"60 сделок",target:60,icon:"📊",getProgress:()=>G.totalTrades,reward:{money:60000}},
+  {id:"crit3",text:"3 крита",target:3,icon:"⚡",getProgress:()=>G.totalCrits,reward:{money:3000}},
+  {id:"crit15",text:"15 критов",target:15,icon:"⚡",getProgress:()=>G.totalCrits,reward:{money:14000}},
+  {id:"crit50",text:"50 критов",target:50,icon:"💥",getProgress:()=>G.totalCrits,reward:{money:50000}},
   {id:"boss1",text:"Убить босса",target:1,icon:"👹",getProgress:()=>G.bossKills,reward:{money:8000}},
-  {id:"golden3",text:"3 золотых тапа",target:3,icon:"🪙",getProgress:()=>G.goldenTaps,reward:{money:6000}},
-  {id:"upgrade3",text:"3 улучшения",target:3,icon:"⚙️",getProgress:()=>G.upgradeBuys,reward:{money:5000}},
-  {id:"event3",text:"3 события",target:3,icon:"🎲",getProgress:()=>G.eventsHandled,reward:{money:7000}}
+  {id:"boss3",text:"3 босса",target:3,icon:"👹",getProgress:()=>G.bossKills,reward:{money:25000}},
+  {id:"boss8",text:"8 боссов",target:8,icon:"⚔️",getProgress:()=>G.bossKills,reward:{money:100000}},
+  {id:"golden2",text:"2 золотых тапа",target:2,icon:"🪙",getProgress:()=>G.goldenTaps,reward:{money:5000}},
+  {id:"golden6",text:"6 золотых тапов",target:6,icon:"🪙",getProgress:()=>G.goldenTaps,reward:{money:18000}},
+  {id:"golden15",text:"15 золотых тапов",target:15,icon:"🏆",getProgress:()=>G.goldenTaps,reward:{money:60000}},
+  {id:"upgrade2",text:"2 улучшения",target:2,icon:"⚙️",getProgress:()=>G.upgradeBuys,reward:{money:3000}},
+  {id:"upgrade6",text:"6 улучшений",target:6,icon:"⚙️",getProgress:()=>G.upgradeBuys,reward:{money:12000}},
+  {id:"upgrade15",text:"15 улучшений",target:15,icon:"🔩",getProgress:()=>G.upgradeBuys,reward:{money:45000}},
+  {id:"upgrade30",text:"30 улучшений",target:30,icon:"🏗️",getProgress:()=>G.upgradeBuys,reward:{money:150000}},
+  {id:"event2",text:"2 события",target:2,icon:"🎲",getProgress:()=>G.eventsHandled,reward:{money:4000}},
+  {id:"event6",text:"6 событий",target:6,icon:"🎲",getProgress:()=>G.eventsHandled,reward:{money:20000}},
+  {id:"level5",text:"Достигни 5 уровня",target:5,icon:"📈",getProgress:()=>G.playerLevel,reward:{money:30000}},
+  {id:"level12",text:"Достигни 12 уровня",target:12,icon:"📈",getProgress:()=>G.playerLevel,reward:{money:160000}},
+  {id:"money100k",text:"Накопи 100000₽",target:100000,icon:"💰",getProgress:()=>G.money,reward:{money:40000}},
+  {id:"coin35",text:"Собери 35 TAPCOIN",target:35,icon:"⚡",getProgress:()=>G.coins.TAP,reward:{money:15000}}
 ];
 
 const PRESTIGE_PERKS = [
@@ -1307,12 +1358,9 @@ function assemblePC(){
   if(!b.gpu||!b.cpu||!b.mb||!b.ram||!b.psu||!b.cool){
     addLog("Заполни все слоты","bad"); return;
   }
-  if(!b.mb.sockets.includes(b.cpu.sockets||"")){
-    const cpuSock = {r53600:"AM4",r55600:"AM4",r75800x3d:"AM4",i312100:"LGA1700",i512600k:"LGA1700",i714700k:"LGA1700",i914900k:"LGA1700",r97950x:"AM5"}[b.cpu.id];
-    if(!b.mb.sockets.includes(cpuSock)){
+  if(!b.mb.sockets.includes(b.cpu.sock)){
       addLog("Процессор несовместим с материнкой","bad"); return;
     }
-  }
   if(b.mb.ramType !== b.ram.type){
     addLog("Память несовместима с материнкой","bad"); return;
   }
@@ -1781,7 +1829,7 @@ function buyShopItem(id){
 function generateQuests(){
   const pool = [...QUEST_POOL];
   G.quests = [];
-  while(G.quests.length < 3 && pool.length){
+  while(G.quests.length < 5 && pool.length){
     const idx = Math.floor(Math.random()*pool.length);
     G.quests.push({...pool.splice(idx,1)[0], claimed:false});
   }
@@ -2899,7 +2947,7 @@ function init(){
     const def = QUEST_POOL.find(p=>p.id===q.id);
     return def ? {...def, claimed: q.claimed||false} : null;
   }).filter(Boolean);
-  if(G.quests.length < 3) generateQuests();
+  if(G.quests.length < 5) generateQuests();
   if(!G.weather) G.weather = "clear";
   if(!G.weatherEndsAt || G.weatherEndsAt < Date.now()) G.weatherEndsAt = Date.now()+5*60000;
   if(!G.hardwareOffers || !G.hardwareOffers.length) G.hardwareOffers = generateOffers(G.shopTab);
