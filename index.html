@@ -1087,6 +1087,7 @@ const G = {
   statsSeries:{t:[],h:[],m:[]},
   demand:{gpu:1,cpu:1,mb:1,ram:1,psu:1,cool:1},
   neural:{enabled:false,trained:0,threshold:.12,history:{},streak:0},
+  ai:{level:1,xp:0,data:0,buff:null},
 
   musicOn:false,
   lastSaveTime:Date.now(),
@@ -1127,7 +1128,7 @@ function save(){
       managers:G.managers, farmUpgrades:G.farmUpgrades, autoClaim:G.autoClaim, theme:G.theme,
       contractsClaimed:G.contractsClaimed, lifetimeHashes:G.lifetimeHashes,
       abilities:G.abilities, records:G.records, difficulty:G.difficulty,
-      demand:G.demand, neural:G.neural,
+      demand:G.demand, neural:G.neural, ai:G.ai,
       quests:G.quests.map(q=>({id:q.id,claimed:q.claimed})),
       lastSaveTime:G.lastSaveTime
     };
@@ -1147,7 +1148,7 @@ function load(){
       "npcTrust","npcQuestsDone","weather","weatherEndsAt","lastDailyClaim","dailyStreak",
       "seasonLevel","seasonXP","seasonEndsAt","challengesDone","musicOn",
       "managers","farmUpgrades","autoClaim","theme","contractsClaimed","lastSaveTime","lifetimeHashes",
-      "abilities","records","statsSeries","difficulty","demand","neural"];
+      "abilities","records","statsSeries","difficulty","demand","neural","ai"];
     keys.forEach(k => { if(s[k]!==undefined) G[k]=s[k]; });
     if(s.flags) Object.assign(G.flags, s.flags);
     if(s.upgrades) for(const k of Object.keys(G.upgrades)) if(s.upgrades[k]) G.upgrades[k].level=s.upgrades[k];
@@ -1234,7 +1235,7 @@ function getBaseHashRate(){
 r *= (1 + weatherBonus().hashRate);
   r *= (1 + getLocationHash());
   r *= eraMult();
-  r *= farmHashBonus() * abilityMult().h * (1 + elementSetBonus().hash);
+  r *= farmHashBonus() * abilityMult().h * (1 + elementSetBonus().hash) * aiBase() * aiBuffMult().h;
   return r;
 }
 function getEffectiveRate(){
@@ -1251,7 +1252,7 @@ function getChance(coin=G.selectedCoin){
   const perk = perkLevel("p_luck")*.02;
   const sk = skillBonus().successChance;
   const w = weatherBonus().chanceMod||0;
-  return clamp(base + luck + shop + perk + sk + w + G.baseChanceBonus + (G.farmUpgrades.luck||0)*.01 + elementSetBonus().crit + abilityMult().l + diff().chanceBonus, .01, .85);
+  return clamp(base + luck + shop + perk + sk + w + G.baseChanceBonus + (G.farmUpgrades.luck||0)*.01 + elementSetBonus().crit + abilityMult().l + diff().chanceBonus + aiAcc() + aiBuffMult().c, .01, .85);
 }
 function getReward(coin=G.selectedCoin){
   const base = COINS[coin].baseReward;
@@ -1259,7 +1260,7 @@ function getReward(coin=G.selectedCoin){
   const shop = (G.flags.timeDilation?1.25:1)*(G.flags.fortune?1.5:1);
   const perk = 1 + perkLevel("p_boost")*.1;
   const halving = Math.pow(.7, G.halvingCount);
-  return base * upg * shop * G.baseRewardMult * perk * prestigeMult() * halving * (1 + cardBonus().reward/100) * eraMult() * farmRewardBonus() * abilityMult().r * (1 + elementSetBonus().reward) * diff().rewardsMult;
+  return base * upg * shop * G.baseRewardMult * perk * prestigeMult() * halving * (1 + cardBonus().reward/100) * eraMult() * farmRewardBonus() * abilityMult().r * (1 + elementSetBonus().reward) * diff().rewardsMult * aiBuffMult().r;
 }
 function getHeatGain(coin){
   const cool = 1 - (G.upgrades.cooling.level-1)*.12;
@@ -3022,6 +3023,7 @@ function gameLoop(now){
   tickChallenge();
   tickDemand(dt);
   neuralTrain(dt);
+  aiTick(dt);
 
   // Квесты
   questAcc += dt;
@@ -3189,6 +3191,7 @@ function tickManagers(dt){
 }
 function renderManage(){
   const el = $("managePanel"); if(!el) return;
+  const aiCard = `<div id="aiBlock"></div>`;
   const managers = MANAGERS.map(m=>{
     const on = G.managers[m.id];
     const targetInput = m.id==="autoSell" ? `<div style="margin-top:6px;display:flex;gap:5px;align-items:center"><span style="font-size:10px;color:var(--muted)">Цель (₽):</span><input type="number" style="flex:1;background:rgba(30,41,59,.9);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px;font-family:inherit;font-variant-numeric:tabular-nums" value="${G.managers.sellTarget}" onchange="G.managers.sellTarget=Number(this.value)"/></div>` : "";
@@ -3212,6 +3215,7 @@ function renderManage(){
     </div>`;
   }).join("");
   el.innerHTML = `
+    ${aiCard}
     <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Менеджеры — снимают рутину. Модернизация фермы — куда вложить большие деньги.</div>
     <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:8px 0">Менеджеры</div>
     ${managers}
@@ -3248,6 +3252,7 @@ function renderManage(){
   `;
 renderAbilities();
   renderNeuralUI();
+  renderAI();
 }
 function setDifficulty(d){
   if(!DIFFICULTY[d]) return;
@@ -3461,6 +3466,64 @@ function sampleStats(){
   G.records.maxMoney=Math.max(G.records.maxMoney||0, G.money);
   G.records.bestCombo=Math.max(G.records.bestCombo||0, G.combo);
   G.records.maxHashesPerSec=Math.max(G.records.maxHashesPerSec||0, getEffectiveRate());
+}
+
+/* ================= ИИ-АССИСТЕНТ (обучаемая нейросеть) ================= */
+function aiBase(){ return 1 + (G.ai.level-1)*.03; }               // постоянный бонус к хешу
+function aiAcc(){ return Math.min(.5, (G.ai.level-1)*.015); }     // постоянный бонус к шансу
+function aiDataCost(){ return Math.floor(10 * G.ai.level); }
+function aiTick(dt){
+  G.ai.data = Math.min(100000, (G.ai.data||0) + getEffectiveRate()*dt*.02);
+  // буст истёк
+  if(G.ai.buff && Date.now() > G.ai.buff.until) G.ai.buff = null;
+}
+function trainAI(){
+  const cost = aiDataCost();
+  if((G.ai.data||0) < cost){ addLog("Недостаточно данных для обучения","warn"); renderAI(); return; }
+  G.ai.data -= cost;
+  G.ai.xp += 20 * G.ai.level;
+  const need = 100 * G.ai.level;
+  if(G.ai.xp >= need){
+    G.ai.xp -= need; G.ai.level++;
+    // рандомный буст при прокачке уровня
+    const r = Math.random();
+    const type = r < .4 ? "hash" : r < .7 ? "reward" : "chance";
+    G.ai.buff = {type, until: Date.now() + 30000};
+    addFeed(`🧠 ИИ-ассистент достиг уровня ${G.ai.level}! Бонус: ${type==="hash"?"+20% хеш":type==="reward"?"+50% награда":"+5% шанс"} 30с`,"loot","★");
+    addLog(`ИИ-ассистент: уровень ${G.ai.level}`,"good");
+  } else {
+    addLog(`ИИ обучается… (данных осталось ${fmt(G.ai.data,0)})`,"info");
+  }
+  chime(1300,.2,.05); renderAI();
+}
+function aiBuffMult(){
+  if(G.ai.buff && Date.now() < G.ai.buff.until){
+    if(G.ai.buff.type==="hash") return {h:1.2, r:1, c:0};
+    if(G.ai.buff.type==="reward") return {h:1, r:1.5, c:0};
+    return {h:1, r:1, c:.05};
+  }
+  return {h:1, r:1, c:0};
+}
+function renderAI(){
+  const el = $("aiBlock"); if(!el) return;
+  const need = 100*G.ai.level;
+  const xpPct = Math.min(100, Math.round((G.ai.xp||0)/need*100));
+  const buff = G.ai.buff && Date.now() < G.ai.buff.until
+    ? `<span style="color:var(--green)">🔥 Активен: ${G.ai.buff.type==="hash"?"+20% хеш":G.ai.buff.type==="reward"?"+50% награда":"+5% шанс"} (${Math.ceil((G.ai.buff.until-Date.now())/1000)}с)</span>` : `<span style="color:var(--muted)">Буст не активен</span>`;
+  el.innerHTML = `
+    <div class="item-card" style="display:block">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="font-size:24px">🧠</div>
+        <div style="flex:1">
+          <div style="font-weight:800">ИИ-ассистент · уровень ${G.ai.level} <span style="font-size:10px;color:var(--cyan)">интеллект ${G.ai.level}</span></div>
+          <div style="font-size:10px;color:var(--muted)">Характеристики: эффективность +${Math.round((aiBase()-1)*100)}% хеша · точность +${Math.round(aiAcc()*100)}% шанса</div>
+          <div style="height:6px;background:rgba(255,255,255,.08);border-radius:3px;margin:6px 0;overflow:hidden"><div style="height:100%;width:${xpPct}%;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:3px"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>Xp: ${fmt(G.ai.xp||0)}/${fmt(need)}</span><span>Данные: ${fmt(G.ai.data||0)}</span></div>
+          <div style="font-size:10px;margin-top:4px">${buff}</div>
+        </div>
+        <button class="btn buy" onclick="trainAI()" style="white-space:nowrap">Обучить (${fmt(aiDataCost())} данных)</button>
+      </div>
+    </div>`;
 }
 
 /* ================= СПРОС И ИИ-ТРЕЙДЕР ================= */
