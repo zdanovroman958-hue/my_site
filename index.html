@@ -998,7 +998,7 @@ const G = {
 
   boss:{active:false,hp:0,maxHp:0,timer:0,nextAt:Date.now()+600000,type:"normal",hidden:false,hideUntil:0},
   megaBoss:{active:false,hp:0,maxHp:0,myDamage:0,endsAt:0,lastSpawn:0},
-  goldenTap:{active:false,timer:0,nextIn:60,el:null},
+  goldenTap:{active:false,timer:0,nextIn:35,el:null},
   lootBoxes:{common:0,rare:0,epic:0,legendary:0},
   prestige:{level:0,hashes:0,perks:{}},
   quests:[],
@@ -1101,7 +1101,7 @@ function load(){
     if(!isCoinUnlocked(G.selectedCoin)) G.selectedCoin = "TAP";
     G.boss.active = false;
     G.megaBoss.active = false;
-    G.goldenTap = {active:false,timer:0,nextIn:60,el:null};
+    G.goldenTap = {active:false,timer:0,nextIn:35,el:null};
     G.currentEvent = null;
     G.boost = 0; G.heat = 0; G.combo = 0; G.overheated = false;
     // Оффлайн-майнинг: до 2 часов с 50% эффективностью
@@ -1806,7 +1806,7 @@ function spawnGoldenTap(){
     el.remove();
   });
   coolerStage.appendChild(el);
-  G.goldenTap = {active:true, timer:3, el, nextIn:60};
+  G.goldenTap = {active:true, timer:10, el, nextIn:35};
 }
 function collectGolden(){
   G.goldenTaps++;
@@ -2859,9 +2859,9 @@ function gameLoop(now){
   // Золотой тап
   if(G.goldenTap.active){
     G.goldenTap.timer -= dt;
-    if(G.goldenTap.timer <= 0 && G.goldenTap.el){ G.goldenTap.el.remove(); G.goldenTap = {active:false,timer:0,nextIn:60,el:null}; }
+    if(G.goldenTap.timer <= 0 && G.goldenTap.el){ G.goldenTap.el.remove(); G.goldenTap = {active:false,timer:0,nextIn:35,el:null}; }
   } else {
-    G.goldenTap.nextIn = (G.goldenTap.nextIn||60) - dt;
+    G.goldenTap.nextIn = (G.goldenTap.nextIn||35) - dt;
     if(G.goldenTap.nextIn <= 0){ spawnGoldenTap(); }
   }
 
