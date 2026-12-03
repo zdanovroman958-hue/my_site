@@ -588,6 +588,22 @@ const fmtShort = (n) => {
   return sign+Math.round(abs).toString();
 };
 const sanitize = (n, fallback=0) => (Number.isFinite(n) ? n : fallback);
+const stripPollution = (o) => {
+  if(o && typeof o === "object" && !Array.isArray(o)){
+    for(const k of ["__proto__","constructor","prototype"]) delete o[k];
+    for(const k of Object.keys(o)) if(o[k] && typeof o[k] === "object") stripPollution(o[k]);
+  }
+  return o;
+};
+const safeMerge = (target, source) => {
+  if(source && typeof source === "object"){
+    for(const k of Object.keys(source)){
+      if(k==="__proto__"||k==="constructor"||k==="prototype") continue;
+      target[k] = source[k];
+    }
+  }
+  return target;
+};
 const nowTs = () => new Date().toTimeString().slice(0,8);
 const today = () => new Date().toISOString().slice(0,10);
 const randHex = (l=40) => { const c="0123456789abcdef"; let s=""; for(let i=0;i<l;i++) s+=c[(Math.random()*16)|0]; return s; };
@@ -1176,6 +1192,7 @@ function load(){
   try{
     const raw = localStorage.getItem(SAVE_KEY); if(!raw) return false;
     const s = JSON.parse(raw); if(!s) return false;
+    stripPollution(s);
     const keys = ["money","energyBill","rentBill","internetBill","taxBill","unpaidBills","rent",
       "coins","costBasis","avgPrice","prices","upgradeBuys","shopBought","achUnlocked","activeTitle",
       "totalHashes","successHashes","failHashes","totalCrits","totalTrades","tapCount","eventsHandled",
@@ -1187,7 +1204,7 @@ function load(){
       "managers","farmUpgrades","autoClaim","theme","skin","raid","contractsClaimed","lastSaveTime","lifetimeHashes",
       "abilities","records","statsSeries","difficulty","demand","neural","ai"];
     keys.forEach(k => { if(s[k]!==undefined) G[k]=s[k]; });
-    if(s.flags) Object.assign(G.flags, s.flags);
+    if(s.flags) safeMerge(G.flags, s.flags);
     if(s.upgrades) for(const k of Object.keys(G.upgrades)) if(s.upgrades[k]) G.upgrades[k].level=s.upgrades[k];
     if(!isCoinUnlocked(G.selectedCoin)) G.selectedCoin = "TAP";
     G.boss.active = false;
@@ -2828,7 +2845,8 @@ function importSave(){
         const text = String(reader.result).trim();
         const json = /^[A-Za-z0-9+/=]+$/.test(text) ? decodeURIComponent(escape(atob(text))) : text;
         const parsed = JSON.parse(json);
-        if(!parsed || typeof parsed !== "object") throw new Error("bad");
+        if(!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("bad");
+        stripPollution(parsed);
         localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
         addLog("Прогресс импортирован, перезагрузка…","good");
         location.reload();
