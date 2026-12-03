@@ -294,6 +294,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 .card-rarity{font-size:8px;text-align:center;font-weight:900;letter-spacing:1px;text-transform:uppercase;opacity:.7;margin-top:2px}
 .card-count{position:absolute;top:6px;right:8px;background:rgba(0,0,0,.75);border-radius:10px;padding:1px 6px;font-size:9px;font-weight:900;color:var(--gold)}
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e7490">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <div class="app">
@@ -559,6 +562,15 @@ const fmt = (n,d=0) => {
   if(n===null||n===undefined||isNaN(n)) return "0";
   return Number(n).toLocaleString("ru-RU",{maximumFractionDigits:d});
 };
+const fmtShort = (n) => {
+  n = Number(n)||0; const abs = Math.abs(n), sign = n<0?"-":"";
+  if(abs>=1e12) return sign+(abs/1e12).toFixed(2)+"T";
+  if(abs>=1e9)  return sign+(abs/1e9).toFixed(2)+"B";
+  if(abs>=1e6)  return sign+(abs/1e6).toFixed(2)+"M";
+  if(abs>=1e3)  return sign+(abs/1e3).toFixed(1)+"K";
+  return sign+Math.round(abs).toString();
+};
+const sanitize = (n, fallback=0) => (Number.isFinite(n) ? n : fallback);
 const nowTs = () => new Date().toTimeString().slice(0,8);
 const today = () => new Date().toISOString().slice(0,10);
 const randHex = (l=40) => { const c="0123456789abcdef"; let s=""; for(let i=0;i<l;i++) s+=c[(Math.random()*16)|0]; return s; };
@@ -725,7 +737,7 @@ function moveTo(i){
   if(i === G.rent){ addLog("Вы уже здесь","info"); return; }
   if(i < G.rent){ addLog("Назад не переезжают","bad"); return; }
   if(G.playerLevel < L.lvl){ addLog(`Переезд в «${L.name}» требует ${L.lvl} уровня`,"warn"); renderBills(); return; }
-  if(!isFinite(G.money) || G.money < L.move){ addLog("Не хватает на переезд","bad"); renderBills(); return; }
+  if(!isFinite(G.money) || G.money < L.move){ addLog(`Не хватает ${fmt(L.move-G.money)}₽`,"bad"); renderBills(); return; }
   G.money -= L.move; G.rent = i;
   addLog(`Переезд в «${L.name}»! +${Math.round(L.hash*100)}% хеша`,"good");
   chime(1400,.2,.05); renderBills(); updateHeader();
@@ -1433,7 +1445,7 @@ function buyPart(uid){
   const idx = findOffer(uid); if(idx<0) return;
   const it = G.hardwareOffers[idx];
   const price = getPartPrice(it);
-  if(G.money < price){ addLog("Не хватает денег","bad"); return; }
+  if(G.money < price){ addLog(`Не хватает ${fmt(price-G.money)}₽`,"bad"); return; }
   G.money -= price;
   const owned = {...it, boughtAt: Date.now()};
   delete owned.inspected;
@@ -1959,7 +1971,7 @@ function buyUpgrade(k){
   const u = G.upgrades[k];
   if(u.level >= u.max){ addLog("Максимум","warn"); return; }
   const cost = getUpgradeCost(k);
-  if(G.money < cost){ addLog("Не хватает","bad"); return; }
+  if(G.money < cost){ addLog(`Не хватает ${fmt(cost-G.money)}₽`,"bad"); return; }
   G.money -= cost; u.level++; G.upgradeBuys++;
   if(k==="blade"){ G.boostPerTap+=.01; G.boostDecay*=.985; }
   addLog(`${u.name} → ур.${u.level}`,"good");
@@ -2196,7 +2208,7 @@ function buyCoin(){
   const q = Number($("qty").value); const k = G.selectedCoin;
   if(!q||q<=0) return;
   const cost = q*G.prices[k];
-  if(G.money < cost){ addLog("Не хватает","bad"); return; }
+  if(G.money < cost){ addLog(`Не хватает ${fmt(cost-G.money)}₽`,"bad"); return; }
   G.money -= cost; G.coins[k] += q; G.costBasis[k] += cost;
   G.avgPrice[k] = G.costBasis[k]/G.coins[k]; G.totalTrades++;
   addLog(`Куплено ${q.toFixed(2)} ${k}`,"good"); updateAll();
@@ -2741,8 +2753,45 @@ function showProfileModal(){
       <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:8px"><div style="color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800">Халвингов</div><div style="font-size:15px;font-weight:900">${G.halvingCount}</div></div>
       <div style="background:rgba(10,14,26,.72);border:1px solid var(--line);border-radius:8px;padding:8px"><div style="color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800">Помещение</div><div style="font-size:15px;font-weight:900">${rentName}</div></div>
     </div>
-    <button class="choice-btn" style="width:100%;text-align:center;margin-top:12px" onclick="hideModal()">Закрыть</button>
+    <button class="choice-btn" style="width:100%;text-align:center;margin-top:10px" onclick="hideModal()">Закрыть</button>
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <button class="btn" style="flex:1" onclick="exportSave()">📤 Скачать прогресс</button>
+      <button class="btn" style="flex:1" onclick="importSave()">📥 Импорт</button>
+    </div>
   `);
+}
+function exportSave(){
+  save();
+  const raw = localStorage.getItem(SAVE_KEY) || "{}";
+  const b64 = btoa(unescape(encodeURIComponent(raw)));
+  const blob = new Blob([b64], {type:"text/plain"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "hashlab-save.txt";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  addLog("Прогресс выгружен в файл","good");
+}
+function importSave(){
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".txt,.json";
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0]; if(!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const text = String(reader.result).trim();
+        const json = /^[A-Za-z0-9+/=]+$/.test(text) ? decodeURIComponent(escape(atob(text))) : text;
+        const parsed = JSON.parse(json);
+        if(!parsed || typeof parsed !== "object") throw new Error("bad");
+        localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+        addLog("Прогресс импортирован, перезагрузка…","good");
+        location.reload();
+      } catch(e){ addLog("Ошибка импорта сейва","bad"); }
+    };
+    reader.readAsText(f);
+  };
+  inp.click();
 }
 
 /* ================= СОБЫТИЯ ================= */
@@ -2789,9 +2838,9 @@ function cancelEvent(){
 function updateHeader(){
   const totalBill = G.energyBill + G.rentBill + G.internetBill + G.taxBill;
   $("hstats").innerHTML = `
-    <div class="hpill money"><span class="sym">💰</span><span class="amt">${fmt(G.money)}</span><span class="cap">₽</span></div>
+    <div class="hpill money"><span class="sym">💰</span><span class="amt">${fmtShort(G.money)}</span><span class="cap">₽</span></div>
     ${COIN_KEYS.map(k=>`<div class="hpill" style="color:${COINS[k].color};${G.selectedCoin===k?"border-color:currentColor":""};${!isCoinUnlocked(k)?"opacity:.4":""}" onclick="selectCoin('${k}')"><span class="sym">${COINS[k].sym}</span><span class="amt">${fmt(G.coins[k],G.coins[k]<100?2:0)}</span></div>`).join("")}
-    <div class="hpill ${totalBill>10000?"debt":"energy"}"><span class="sym">🧾</span><span class="amt">${fmt(totalBill)}</span><span class="cap">₽</span></div>
+    <div class="hpill ${totalBill>10000?"debt":"energy"}"><span class="sym">🧾</span><span class="amt">${fmtShort(totalBill)}</span><span class="cap">₽</span></div>
     <div class="hpill energy"><span class="sym">⚡</span><span class="amt">${Math.floor(G.energy)}</span><span class="cap">/100</span></div>
     ${G.megaBoss.active?`<div class="hpill mega"><span class="sym">💀</span><span class="cap">MEGA</span></div>`:""}
   `;
@@ -3794,6 +3843,7 @@ init();
 window.addEventListener("resize", drawChart);
 window.addEventListener("beforeunload", save);
 setInterval(save, 15000);
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 </script>
 </body>
 </html>
