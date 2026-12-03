@@ -449,6 +449,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
     </div>
     <h2 style="font-size:11px;margin-top:14px">Мои риги <span class="tag" id="farmTag">0</span></h2>
     <div id="rigList"></div>
+    <div id="craftPanel" style="margin-top:10px"></div>
   </div>
 
   <div class="tab-content" id="tab-bills">
@@ -485,6 +486,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       <div style="max-width:520px;margin-top:14px">
         <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px">Торговые заказы</div>
         <div id="orderBlock"></div>
+      <div style="margin-top:14px">
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px">🔮 Прогноз цены</div>
+        <div id="predictionBlock"></div>
+      </div>
       </div>
     </div>
   </div>
@@ -739,6 +744,7 @@ function moveTo(i){
   if(G.playerLevel < L.lvl){ addLog(`Переезд в «${L.name}» требует ${L.lvl} уровня`,"warn"); renderBills(); return; }
   if(!isFinite(G.money) || G.money < L.move){ addLog(`Не хватает ${fmt(L.move-G.money)}₽`,"bad"); renderBills(); return; }
   G.money -= L.move; G.rent = i;
+  recordVisitLoc(i);
   addLog(`Переезд в «${L.name}»! +${Math.round(L.hash*100)}% хеша`,"good");
   chime(1400,.2,.05); renderBills(); updateHeader();
 }
@@ -791,7 +797,9 @@ const ACHS = [
   {id:"prestige_1",icon:"🌟",name:"Реинкарнация",desc:"Престиж",cond:()=>G.prestige.level>=1,reward:{money:50000},title:"Бессмертный"},
   {id:"card_12",icon:"🎴",name:"Коллекционер",desc:"Все карты",cond:()=>CARDS.every(c=>(G.cards[c.id]||0)>0),reward:{BTX:20},title:"Коллекционер"},
   {id:"season_10",icon:"🏆",name:"Сезонщик",desc:"10 уровень сезона",cond:()=>G.seasonLevel>=10,reward:{money:30000},title:"Сезонщик"},
-  {id:"challenge_3",icon:"🔥",name:"Испытатель",desc:"3 испытания",cond:()=>Object.keys(G.challengesDone).length>=3,reward:{BTX:15},title:"Испытатель"}
+  {id:"challenge_3",icon:"🔥",name:"Испытатель",desc:"3 испытания",cond:()=>Object.keys(G.challengesDone).length>=3,reward:{BTX:15},title:"Испытатель"},
+  {id:"explorer_locs",icon:"🗺️",name:"Локатор",desc:"Открой все 6 локаций",cond:()=>Object.keys(G.visitedLocations||{}).length>=6,reward:{money:200000},title:"Локатор"},
+  {id:"explorer_bosses",icon:"🧬",name:"Зоолог",desc:"Убей каждый тип босса",cond:()=>Object.keys(G.killedBossTypes||{}).length>=8,reward:{money:300000},title:"Зоолог"}
 ];
 
 const EVENTS = [
@@ -1547,7 +1555,8 @@ function renderRigs(){
         <button class="btn buy" onclick="buyOverclock(${i})" ${(r.mk||0)>=3?"disabled":""}>${(r.mk||0)>=3?"Mk 3 MAX":`Оверклок Mk-${(r.mk||0)+1} (${fmt(ocCost(r))}₽)`}</button>
       </div>
     </div>
-  `).join("") || `<div style="font-size:11px;color:var(--muted)">Нет ригов. Собери первый во вкладке Сборка.</div>`;
+  `).join("") || `<div style="font-size:11px;color:var(--muted);text-align:center;padding:16px">Нет ригов. Собери первый во вкладке Сборка.<br><button class="btn buy" style="margin-top:8px" onclick="gotoTab('farm');document.querySelector('#buildSlots')?.scrollIntoView({behavior:'smooth'})">Собрать первый риг →</button></div>`;
+  const cp = $("craftPanel"); if(cp) cp.innerHTML = craftPanelHTML();
 }
 function setRigCoin(idx, coin){ if(G.rigs[idx]) G.rigs[idx].coin = coin; renderRigs(); }
 function repairRig(idx){
@@ -1817,6 +1826,7 @@ function defeatBoss(){
   addFeed(`👹 ${type.name} УБИТ! +${fmt(bonusMoney)}₽ + ${rarity}`,"loot","★");
   addLog(`Босс (${type.name}) убит +${fmt(bonusMoney)}₽`,"good");
   chime(1600,.3,.08);
+  recordBossType(G.boss.type);
   G.boss.active = false;
   $("bossOverlay").classList.remove("show");
   G.boss.nextAt = Date.now() + rnd(10,20)*60000;
@@ -1961,9 +1971,12 @@ function buildUpgrades(){
         <div class="item-name"><span>${u.name}</span><span class="item-lvl">${u.level}/${u.max}</span></div>
         <div class="item-desc">${u.desc}</div>
       </div>
-      <button class="item-buy" onclick="buyUpgrade('${k}')" ${!can?"disabled":""}>
-        <span>${maxed?"MAX":fmt(cost)}</span><span class="c">${maxed?"":"₽"}</span>
-      </button>
+      <div style="display:flex;flex-direction:column;gap:3px">
+        <button class="item-buy" onclick="buyUpgrade('${k}')" ${!can?"disabled":""}>
+          <span>${maxed?"MAX":fmt(cost)}</span><span class="c">${maxed?"":"₽"}</span>
+        </button>
+        <button class="item-buy" style="background:linear-gradient(135deg,#0e7490,#1d4ed8);min-width:0;padding:3px 6px" onclick="buyUpgradeN('${k}',10)" title="Купить 10 уровней" ${maxed?"disabled":""}>×10</button>
+      </div>
     </div>`;
   }).join("");
 }
@@ -3067,12 +3080,10 @@ function gameLoop(now){
   if(achAcc >= .5){ achAcc = 0; checkAchievements(); }
 
   // Менеджеры и торговые заказы
-  tickManagers(dt);
-  orderTick(dt);
-  tickChallenge();
-  tickDemand(dt);
+tickManagers(dt);
   neuralTrain(dt);
   aiTick(dt);
+  predictTick(dt);
 
   // Квесты
   questAcc += dt;
@@ -3666,6 +3677,132 @@ function renderNeuralUI(){
     </div>`;
 }
 
+/* ================= МИНИ-ИГРА: ПРОГНОЗ ЦЕНЫ ================= */
+function placePrediction(dir){
+  if(G.prediction && G.prediction.settleAt > Date.now()) return toast("Ставка уже идёт");
+  const coin = G.selectedCoin;
+  const amount = Number($("predAmount")?.value)||0;
+  if(amount <= 0) return toast("Введи ставку");
+  if(G.coins[coin] < amount) return toast(`Недостаточно ${coin}`);
+  G.coins[coin] -= amount;
+  G.prediction = { coin, dir, amount, start: G.prices[coin], settleAt: Date.now()+30000 };
+  addLog(`🔮 Ставка: ${fmt(amount,2)} ${coin} на ${dir==="up"?"рост":"падение"}`,"info");
+  renderPrediction(); updateHeader();
+}
+function predictTick(dt){
+  const p = G.prediction; if(!p || Date.now() < p.settleAt) return;
+  const now = G.prices[p.coin];
+  const up = now > p.start;
+  const win = (p.dir==="up" && up) || (p.dir==="down" && !up);
+  if(win){
+    G.coins[p.coin] += p.amount*1.8;
+    addLog(`✅ Прогноз сбылся! +${fmt(p.amount*0.8,2)} ${p.coin}`,"good");
+    chime(1600,.2,.06);
+  } else {
+    addLog(`❌ Прогноз не сбылся (−${fmt(p.amount,2)} ${p.coin})`,"bad");
+    blip(200,.3,.06,"sawtooth");
+  }
+  G.prediction = null;
+  renderPrediction(); updateHeader();
+}
+function renderPrediction(){
+  const el = $("predictionBlock"); if(!el) return;
+  const coin = G.selectedCoin, p = G.prediction;
+  if(p && p.settleAt > Date.now()){
+    const left = Math.max(0, Math.round((p.settleAt-Date.now())/1000));
+    el.innerHTML = `<div class="item-card" style="display:block;margin-bottom:8px">
+      <div style="font-weight:800">🔮 ${p.dir==="up"?"▲ Вверх":"▼ Вниз"} · ${fmt(p.amount,2)} ${p.coin} · выигрыш ×1.8</div>
+      <div style="font-size:10px;color:var(--cyan)">Результат через ${left}с</div></div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px">30 сек: куда пойдёт ${COINS[coin].name}? Выигрыш ×1.8 (при проигрыше теряешь ставку).</div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input id="predAmount" type="number" value="10" min="0" style="flex:1;background:rgba(30,41,59,.9);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px;font-weight:800;font-family:inherit"/>
+      <button class="btn buy" onclick="placePrediction('up')" style="flex:0 0 auto">▲ Вверх</button>
+      <button class="btn buy" style="flex:0 0 auto;background:linear-gradient(135deg,#b91c1c,#7f1d1d)" onclick="placePrediction('down')">▼ Вниз</button>
+    </div>`;
+}
+
+/* ================= КРАФТ КОМПЛЕКТУЮЩИХ ================= */
+function gotoTab(name){
+  const btn = document.querySelector(`.tab-btn[data-tab="${name}"]`);
+  if(btn) btn.click();
+}
+function craftParts(cat){
+  const candidates = G.inventory.filter(i=>i.cat===cat && !i.crafted);
+  if(candidates.length < 2) return toast(`Нужно 2 детали «${SLOT_LABELS[cat]}» в инвентаре`);
+  const used = candidates.slice(0,2);
+  const base = pick(PARTS[cat]);
+  const newPart = { ...base, cat, cond:"new", price: Math.round(base.price*(0.4+Math.random()*0.3)), inspected:true, uid: Math.random().toString(36).slice(2,9), crafted:true };
+  for(const u of used){ const idx = G.inventory.indexOf(u); if(idx>=0) G.inventory.splice(idx,1); }
+  G.inventory.push(newPart);
+  addLog(`🔧 Крафт: ${used.map(u=>u.name).slice(0,2).join(" + ")} → ${newPart.name}`,"good");
+  chime(1200,.2,.05); renderBuild(); renderRigs();
+}
+function craftPanelHTML(){
+  return `<div class="rig-card">
+    <div class="rig-head"><div class="rig-name">🔧 Крафт комплектующих</div>
+      <div class="rig-stat">2 детали одного типа → 1 случайная того же тира</div></div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">
+      ${Object.keys(SLOT_LABELS).map(s=>{
+        const n = G.inventory.filter(i=>i.cat===s && !i.crafted).length;
+        return `<button class="btn" style="flex:1;min-width:90px;${n>=2?"border-color:var(--cyan)":""}" onclick="craftParts('${s}')" ${n<2?"disabled":""}>
+          ${SLOT_LABELS[s]}: ${n}</button>`;
+      }).join("")}
+    </div></div>`;
+}
+
+/* ================= ДОСТИЖЕНИЯ-ЭКСПЛОРЕРЫ ================= */
+function recordVisitLoc(i){ G.visitedLocations = G.visitedLocations||{}; G.visitedLocations[i]=true; }
+function recordBossType(t){ G.killedBossTypes = G.killedBossTypes||{}; G.killedBossTypes[t]=true; }
+
+/* ================= БЫСТРЫЕ ПОКУПКИ ×10 ================= */
+function buyUpgradeN(k, n){
+  let bought=0;
+  for(let i=0;i<n;i++){
+    const cost = getUpgradeCost(k);
+    if(G.money < cost || G.upgrades[k].level >= G.upgrades[k].max) break;
+    G.money -= cost; G.upgrades[k].level++; G.upgradeBuys++; bought++;
+  }
+  if(bought>0){ addLog(`Куплено апгрейдов ×${bought}`,"good"); chime(800,.1,.04); updateHeader(); buildUpgrades(); updateAll(); G.playerXP += 2*bought; checkLevelUp(); checkAchievements(); }
+  else { const c=getUpgradeCost(k); addLog(`Не хватает ${fmt(c-G.money)}₽`,"bad"); }
+}
+
+/* ================= ЕЖЕДНЕВНЫЙ КАЛЕНДАРЬ ================= */
+const DAILY_REWARDS = [5000,8000,12000,18000,25000,35000,50000];
+function showDaily(){
+  const todayStr = today();
+  const dayIdx = G.dailyStreak||0;
+  showModal(`
+    <div class="modal-head"><div class="modal-icon">🎁</div><div class="modal-title">Ежедневные награды</div></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">
+      ${DAILY_REWARDS.map((r,i)=>{
+        const day = i+1;
+        const unlocked = G.lastDailyClaim===todayStr && dayIdx>=day;
+        const canClaim = day===dayIdx+1 && G.lastDailyClaim!==todayStr;
+        return `<div style="text-align:center;border-radius:10px;padding:8px 4px;border:1px solid var(--line);background:${canClaim?"linear-gradient(135deg,rgba(34,211,238,.15),rgba(124,58,237,.15))":unlocked?"rgba(34,197,94,.15)":"rgba(10,14,26,.6)"}">
+          <div style="font-size:9px;color:var(--muted)">День ${day}</div>
+          <div style="font-size:16px;font-weight:900;color:${canClaim?"var(--gold)":unlocked?"var(--green)":"var(--muted)"}">${fmtShort(r)}₽</div>
+          ${unlocked?"<div style='font-size:9px;color:var(--green)'>получено</div>":canClaim?"<div style='font-size:9px;color:var(--cyan)'>сегодня</div>":""}
+        </div>`;
+      }).join("")}
+    </div>
+    <button class="choice-btn" style="width:100%;text-align:center" ${G.lastDailyClaim===todayStr?"disabled":""} onclick="claimDaily()">${G.lastDailyClaim===todayStr?"Завтра возвращайся":"Забрать ежедневную награду"}</button>
+  `);
+}
+function claimDaily(){
+  const todayStr = today();
+  if(G.lastDailyClaim === todayStr) return toast("Уже получено сегодня");
+  const idx = Math.min((G.dailyStreak||0), DAILY_REWARDS.length-1);
+  const reward = DAILY_REWARDS[idx];
+  G.dailyStreak = idx+1; G.lastDailyClaim = todayStr;
+  G.money += reward; G.lootBoxes.common = (G.lootBoxes.common||0)+1;
+  addLog(`🎁 Ежедневная награда: ${fmt(reward)}₽ (день ${G.dailyStreak})`,"good");
+  chime(1200,.2,.06); updateHeader();
+  showDaily();
+}
+
 /* ================= TABS ================= */
 document.querySelectorAll(".tab-btn").forEach(btn=>{
   btn.addEventListener("click", ()=>{
@@ -3683,7 +3820,7 @@ document.querySelectorAll(".tab-btn").forEach(btn=>{
     if(tab === "contracts") buildContracts();
     if(tab === "manage") renderManage();
     if(tab === "stats") renderStats();
-    if(tab === "exchange") renderExchangeOrder();
+    if(tab === "exchange"){ renderExchangeOrder(); renderPrediction(); buildExchangeSelects(); }
     if(tab === "prestige") buildPrestige();
     if(tab === "hardware") renderHardware();
     if(tab === "farm"){ renderBuild(); renderRigs(); }
@@ -3782,6 +3919,7 @@ function init(){
   buildContracts();
   renderManage();
   renderExchangeOrder();
+  renderPrediction();
   renderStats();
   renderAbilities();
   syncAutoTapBtn();
