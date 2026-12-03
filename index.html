@@ -41,6 +41,17 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.1fr);gap:12px;align-items:start}
 @media(max-width:1100px){.grid{grid-template-columns:1fr 1fr}.market-panel{grid-column:1/-1}}
 @media(max-width:760px){.grid{grid-template-columns:1fr}}
+@media(max-width:480px){
+  .app{padding:8px 8px 96px}
+  .tab-bar li,.tab-btn{font-size:10px;padding:9px 8px}
+  .cooler-stage{max-width:88vw}
+  .btn,.fbtn,.item-buy,.choice-btn{padding:10px 12px;font-size:12px;min-height:40px}
+  input,select,textarea{font-size:16px !important}
+  header{gap:5px}
+  .grid-cards{grid-template-columns:1fr}
+  .part-actions,.rig-actions{flex-wrap:wrap}
+  .floating{right:8px;bottom:10px;flex-direction:column}
+}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;backdrop-filter:blur(12px);box-shadow:0 12px 40px rgba(0,0,0,.5);position:relative}
 .panel h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:800;display:flex;align-items:center;justify-content:space-between}
 .panel h2 .tag{font-size:9px;padding:2px 8px;border-radius:6px;background:rgba(34,211,238,.16);color:var(--cyan);letter-spacing:.5px;text-transform:none;font-weight:700}
@@ -306,6 +317,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
     <div><h1>HashLab <span>Empire</span></h1><p>Реальная экономика · Без PvP · Хардкор</p></div>
   </div>
   <div class="hstats" id="hstats"></div>
+  <div id="raidPill"></div>
 </header>
 
 <main class="grid">
@@ -1104,6 +1116,8 @@ const G = {
   order:null,
   autoClaim:false,
   theme:"dark", skin:0,
+  raid:{hp:0,maxHp:0,myDamage:0,endsAt:0,lastKill:0},
+  centerStreak:0,comboBuff:0,
   difficulty:"hardcore",
   abilities:{timeWarp:{unlocked:false,until:0},luckBoost:{unlocked:false,until:0},rewardBoost:{unlocked:false,until:0}},
   records:{maxMoney:0,bestCombo:0,maxHashesPerSec:0},
@@ -1148,7 +1162,7 @@ function save(){
       seasonLevel:G.seasonLevel, seasonXP:G.seasonXP, seasonEndsAt:G.seasonEndsAt,
       challengesDone:G.challengesDone,
       musicOn:G.musicOn,
-      managers:G.managers, farmUpgrades:G.farmUpgrades, autoClaim:G.autoClaim, theme:G.theme, skin:G.skin,
+      managers:G.managers, farmUpgrades:G.farmUpgrades, autoClaim:G.autoClaim, theme:G.theme, skin:G.skin, raid:G.raid,
       contractsClaimed:G.contractsClaimed, lifetimeHashes:G.lifetimeHashes,
       abilities:G.abilities, records:G.records, difficulty:G.difficulty,
       demand:G.demand, neural:G.neural, ai:G.ai,
@@ -1170,7 +1184,7 @@ function load(){
       "playerLevel","playerXP","skillPoints","skills","inventory","rigs","cards","dust","missionIndex",
       "npcTrust","npcQuestsDone","weather","weatherEndsAt","lastDailyClaim","dailyStreak",
       "seasonLevel","seasonXP","seasonEndsAt","challengesDone","musicOn",
-      "managers","farmUpgrades","autoClaim","theme","skin","contractsClaimed","lastSaveTime","lifetimeHashes",
+      "managers","farmUpgrades","autoClaim","theme","skin","raid","contractsClaimed","lastSaveTime","lifetimeHashes",
       "abilities","records","statsSeries","difficulty","demand","neural","ai"];
     keys.forEach(k => { if(s[k]!==undefined) G[k]=s[k]; });
     if(s.flags) Object.assign(G.flags, s.flags);
@@ -1283,7 +1297,7 @@ function getReward(coin=G.selectedCoin){
   const shop = (G.flags.timeDilation?1.25:1)*(G.flags.fortune?1.5:1);
   const perk = 1 + perkLevel("p_boost")*.1;
   const halving = Math.pow(.7, G.halvingCount);
-  return base * upg * shop * G.baseRewardMult * perk * prestigeMult() * halving * (1 + cardBonus().reward/100) * eraMult() * farmRewardBonus() * abilityMult().r * (1 + elementSetBonus().reward) * diff().rewardsMult * aiBuffMult().r;
+  return base * upg * shop * G.baseRewardMult * perk * prestigeMult() * halving * (1 + cardBonus().reward/100) * eraMult() * farmRewardBonus() * abilityMult().r * (1 + elementSetBonus().reward) * diff().rewardsMult * aiBuffMult().r * (G.comboBuff > Date.now() ? 2 : 1);
 }
 function getHeatGain(coin){
   const cool = 1 - (G.upgrades.cooling.level-1)*.12;
@@ -1733,6 +1747,7 @@ function doTap(e, free){
   if(!isCoinUnlocked(coin)) return;
   if(!free && G.energy < 1){ addLog("Мало энергии","warn"); return; }
   if(!free) G.energy -= 1;
+  if(!free) maybeCombo(e.clientX||0, e.clientY||0);
 
   if(G.boss.active && !G.boss.hidden && G.boss.type !== "armored"){
     const dmg = 5 + getEffectiveRate()*2;
@@ -2183,6 +2198,16 @@ function doNpcQuest(id){
   const q = npc.quests[trust];
   if(!q.check()) return;
   G.npcTrust[id] = trust+1;
+  const lines = {
+    broker:["Хорошая сделка, партнёр. Продолжай в том же духе.","Рынок чувствует тебя. Отлично.","Мой процент, твой профит — мы ладим."],
+    engineer:["Риги как новые! Ты — золотые руки.","Сборка на высоте. Горжусь тобой.","Этот охлаждает лучше, чем мой кофе.","Вентиляторы шумят — это музыка для меня."],
+    hacker:["Скрытые потоки уходят тебе. Хорошо.","Тише, за нами следят. Но ты справился.","Мой скрипт + твои хеши = успех."]
+  }[id] || ["Молодец, так держать."];
+  const line = pick(lines);
+  showModal(`<div class="modal-head"><div class="modal-icon">${npc.icon}</div><div class="modal-title">${npc.name}</div></div>
+    <div class="modal-desc" style="font-style:italic">«${line}»</div>
+    <div class="modal-desc" style="margin-top:8px">${q.text} → ${q.reward}</div>
+    <button class="choice-btn" onclick="hideModal()">Принять</button>`);
   addLog(`${npc.name}: ${q.text} → ${q.reward}`,"good");
   chime(1400,.2,.06);
   buildNpcs();
@@ -3091,6 +3116,7 @@ tickManagers(dt);
   neuralTrain(dt);
   aiTick(dt);
   predictTick(dt);
+  tickRaid(dt);
 
   // Квесты
   questAcc += dt;
@@ -3829,6 +3855,82 @@ function claimDaily(){
   showDaily();
 }
 
+/* ================= ТЕНЕВОЙ РЕЙД ================= */
+function tickRaid(dt){
+  const r = G.raid;
+  if(r.hp <= 0){
+    // рейд побеждён — награда и перезапуск
+    if(Date.now() - (r.lastKill||0) > 6000){
+      const reward = Math.floor(20000 + (r.myDamage||0)*5 + G.prestige.level*10000);
+      G.money += reward;
+      G.lootBoxes.epic = (G.lootBoxes.epic||0)+1;
+      addLog(`🛰 Теневой рейд пройден! Твой вклад: +${fmt(reward)}₽ + эпик лутбокс`,"good");
+      chime(1600,.3,.08);
+      r.lastKill = Date.now();
+      r.hp = 0; r.myDamage = 0; r.endsAt = Date.now() + (6*60*60*1000);
+      updateHeader();
+    }
+    return;
+  }
+  if(Date.now() >= r.endsAt){
+    // новый рейд
+    const base = 200000 + G.prestige.level*50000;
+    const scale = 1 + Math.floor((Date.now() - (r.lastKill||0))/(6*60*60*1000))*0.1;
+    r.hp = base*scale; r.maxHp = r.hp; r.myDamage = 0; r.endsAt = Date.now() + (6*60*60*1000);
+    addFeed("🛰 Начался теневой рейд! Бей босса своей фермой","event","!");
+    addLog("🛰 Теневой рейд начался","warn");
+    return;
+  }
+  // урон всех игроков (симуляция) + твоя ферма
+  const community = 400*dt;
+  const yours = totalRigHash()*dt*3;
+  r.hp = Math.max(0, r.hp - community - yours);
+  r.myDamage += yours;
+  if(!r._tick){ r._tick=0; }
+  r._tick += dt;
+  if(r._tick > 2){ r._tick = 0; renderRaidPill(); }
+}
+function renderRaidPill(){
+  const el = $("raidPill"); if(!el) return;
+  const r = G.raid;
+  if(!r || r.hp <= 0){ el.innerHTML = ""; return; }
+  const pct = Math.max(0, Math.min(100, Math.round((1 - r.hp/r.maxHp)*100)));
+  el.innerHTML = `<div class="hpill" style="background:linear-gradient(135deg,rgba(167,139,250,.2),rgba(236,72,153,.16));cursor:pointer" onclick="showRaidInfo()" title="Теневой рейд: общий урон по боссу">
+    <span class="sym">🛰</span><span class="amt">${pct}%</span><span class="cap">РЕЙД</span>
+  </div>`;
+}
+function showRaidInfo(){
+  const r = G.raid; if(!r) return;
+  const pct = r.maxHp ? Math.round((1-r.hp/r.maxHp)*100) : 0;
+  showModal(`<div class="modal-head"><div class="modal-icon">🛰</div><div class="modal-title">Теневой рейд</div></div>
+    <div class="modal-desc">Все игроки мира бьют общего босса. Твоя ферма тоже работает.
+      <br>Вклад убит: ${pct}% · Твой урон: ${fmt(Math.round(r.myDamage||0))}</div>
+    <button class="choice-btn" onclick="closeModal()">Закрыть</button>`);
+}
+function closeModal(){
+  const ov = $("modalOverlay"); if(ov) ov.classList.remove("show");
+  G.currentModal = null;
+}
+
+/* ================= СЕКРЕТНОЕ КОМБО ================= */
+function maybeCombo(x, y){
+  const stage = $("coolerStage");
+  const rect = stage.getBoundingClientRect();
+  const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+  const dist = Math.hypot(x-cx, y-cy);
+  if(dist < Math.min(rect.width, rect.height)*0.12){
+    G.centerStreak = (G.centerStreak||0)+1;
+    if(G.centerStreak >= 10){
+      G.centerStreak = 0;
+      G.comboBuff = Date.now() + 15000;
+      addLog("✨ Секретное комбо: ×2 награда на 15 сек!","good");
+      chime(1800,.25,.07);
+    }
+  } else {
+    G.centerStreak = 0;
+  }
+}
+
 /* ================= TABS ================= */
 document.querySelectorAll(".tab-btn").forEach(btn=>{
   btn.addEventListener("click", ()=>{
@@ -3946,6 +4048,7 @@ function init(){
   renderManage();
   renderExchangeOrder();
   renderPrediction();
+  renderRaidPill();
   renderStats();
   renderAbilities();
   syncAutoTapBtn();
