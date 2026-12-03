@@ -311,7 +311,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 <main class="grid">
   <section class="panel">
     <h2>Кулер <span class="tag" id="coolerTag">Idle</span></h2>
-    <div class="cooler-stage" id="coolerStage">
+    <div class="cooler-stage" id="coolerStage" title="Кликай / тапай, чтобы добывать монеты">
       <svg class="cooler-svg" viewBox="-100 -100 200 200" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <radialGradient id="bgGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0e1728"/><stop offset="80%" stop-color="#04070e"/></radialGradient>
@@ -336,7 +336,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
       </svg>
       <div class="combo-badge" id="comboBadge">x1</div>
       <div class="overheat-badge" id="overheatBadge">⚠ ПЕРЕГРЕВ</div>
-      <div class="boss-overlay" id="bossOverlay">
+      <div class="boss-overlay" id="bossOverlay" title="Босс: тапай, чтобы нанести урон до истечения таймера">
         <div class="boss-head">
           <div class="boss-name"><span id="bossEmoji">👹</span><span id="bossName">Босс</span></div>
           <div class="boss-timer" id="bossTimer">30.0s</div>
@@ -799,7 +799,7 @@ const ACHS = [
   {id:"season_10",icon:"🏆",name:"Сезонщик",desc:"10 уровень сезона",cond:()=>G.seasonLevel>=10,reward:{money:30000},title:"Сезонщик"},
   {id:"challenge_3",icon:"🔥",name:"Испытатель",desc:"3 испытания",cond:()=>Object.keys(G.challengesDone).length>=3,reward:{BTX:15},title:"Испытатель"},
   {id:"explorer_locs",icon:"🗺️",name:"Локатор",desc:"Открой все 6 локаций",cond:()=>Object.keys(G.visitedLocations||{}).length>=6,reward:{money:200000},title:"Локатор"},
-  {id:"explorer_bosses",icon:"🧬",name:"Зоолог",desc:"Убей каждый тип босса",cond:()=>Object.keys(G.killedBossTypes||{}).length>=8,reward:{money:300000},title:"Зоолог"}
+  {id:"explorer_bosses",icon:"🧬",name:"Зоолог",desc:"Убей каждый тип босса",cond:()=>Object.keys(G.killedBossTypes||{}).length>=BOSS_TYPES.length,reward:{money:300000},title:"Зоолог"}
 ];
 
 const EVENTS = [
@@ -928,7 +928,10 @@ const BOSS_TYPES = [
   {id:"poison",name:"Ядовитый",emoji:"☠️",hint:"-30% хешрейт пока жив"},
   {id:"rich",name:"Богатый",emoji:"💰",hint:"Дропает Legendary"},
   {id:"armored",name:"Бронированный",emoji:"🦾",hint:"Тапы не работают, только риги"},
-  {id:"tricky",name:"Хитрый",emoji:"👻",hint:"Исчезает на 3 сек"}
+  {id:"tricky",name:"Хитрый",emoji:"👻",hint:"Исчезает на 3 сек"},
+  {id:"mirror",name:"Зеркальный",emoji:"🪞",hint:"Нагревает кулер при ударе"},
+  {id:"timer",name:"Скоростной",emoji:"⏱️",hint:"Убей за 15 секунд"},
+  {id:"giant",name:"Гигант",emoji:"🗿",hint:"Много HP, дропает Legendary"}
 ];
 
 const CARDS = [
@@ -1100,7 +1103,7 @@ const G = {
   farmUpgrades:{hash:0,reward:0,slots:0,luck:0},
   order:null,
   autoClaim:false,
-  theme:"dark",
+  theme:"dark", skin:0,
   difficulty:"hardcore",
   abilities:{timeWarp:{unlocked:false,until:0},luckBoost:{unlocked:false,until:0},rewardBoost:{unlocked:false,until:0}},
   records:{maxMoney:0,bestCombo:0,maxHashesPerSec:0},
@@ -1145,7 +1148,7 @@ function save(){
       seasonLevel:G.seasonLevel, seasonXP:G.seasonXP, seasonEndsAt:G.seasonEndsAt,
       challengesDone:G.challengesDone,
       musicOn:G.musicOn,
-      managers:G.managers, farmUpgrades:G.farmUpgrades, autoClaim:G.autoClaim, theme:G.theme,
+      managers:G.managers, farmUpgrades:G.farmUpgrades, autoClaim:G.autoClaim, theme:G.theme, skin:G.skin,
       contractsClaimed:G.contractsClaimed, lifetimeHashes:G.lifetimeHashes,
       abilities:G.abilities, records:G.records, difficulty:G.difficulty,
       demand:G.demand, neural:G.neural, ai:G.ai,
@@ -1167,7 +1170,7 @@ function load(){
       "playerLevel","playerXP","skillPoints","skills","inventory","rigs","cards","dust","missionIndex",
       "npcTrust","npcQuestsDone","weather","weatherEndsAt","lastDailyClaim","dailyStreak",
       "seasonLevel","seasonXP","seasonEndsAt","challengesDone","musicOn",
-      "managers","farmUpgrades","autoClaim","theme","contractsClaimed","lastSaveTime","lifetimeHashes",
+      "managers","farmUpgrades","autoClaim","theme","skin","contractsClaimed","lastSaveTime","lifetimeHashes",
       "abilities","records","statsSeries","difficulty","demand","neural","ai"];
     keys.forEach(k => { if(s[k]!==undefined) G[k]=s[k]; });
     if(s.flags) Object.assign(G.flags, s.flags);
@@ -1793,8 +1796,11 @@ coolerStage.addEventListener("touchstart", e=>e.preventDefault(), {passive:false
 function spawnBoss(){
   if(G.boss.active) return;
   const type = pick(BOSS_TYPES);
-  const hp = 3000 + G.prestige.level*1000 + G.totalHashes*.3;
-  G.boss = {active:true, hp, maxHp:hp, timer:30, type:type.id, hidden:false, hideUntil:0};
+  let hp = 3000 + G.prestige.level*1000 + G.totalHashes*.3;
+  let timer = 30;
+  if(type.id==="timer") timer = 15;
+  if(type.id==="giant") hp *= 3;
+  G.boss = {active:true, hp, maxHp:hp, timer, type:type.id, hidden:false, hideUntil:0};
   $("bossOverlay").classList.add("show");
   $("bossName").textContent = type.name;
   $("bossEmoji").textContent = type.emoji;
@@ -1810,6 +1816,7 @@ function damageBoss(dmg, isCrit){
   if(!G.boss.active) return;
   const type = BOSS_TYPES.find(t=>t.id===G.boss.type);
   if(type.shield && !isCrit) dmg *= .1;
+  if(G.boss.type==="mirror") G.heat = Math.min(100, G.heat + dmg*0.00005);
   G.boss.hp -= dmg;
   if(G.boss.hp <= 0) defeatBoss();
 }
@@ -1819,7 +1826,7 @@ function defeatBoss(){
   const bonusMoney = Math.floor((5000 + G.prestige.level*5000) * (type.id==="rich"?2:1));
   G.money += bonusMoney;
   taxIncome(bonusMoney);
-  let rarity = type.id==="rich"?"legendary":pick(["rare","rare","epic"]);
+  let rarity = (type.id==="rich"||type.id==="giant")?"legendary":pick(["rare","rare","epic"]);
   giveLootBox(rarity);
   if(Math.random() < .5 + G.prestige.level*.05) dropBossComponent();
   dropBossTierLoot();
@@ -3309,6 +3316,13 @@ function renderManage(){
         <button class="btn ${G.theme!=="light"?"buy":""}" onclick="toggleTheme()">${G.theme==="light"?"Светлая":"Тёмная"}</button>
       </div>
     </div>
+    <div class="item-card" style="display:block">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="font-size:20px">🌀</div>
+        <div style="flex:1"><div style="font-weight:800">Скин кулера</div><div style="font-size:10px;color:var(--muted)">${["Базовый","Хром","Неон","Лава","Лёд","Фантом"][G.skin||0]||"Базовый"}</div></div>
+        <button class="btn ${G.skin?"buy":""}" onclick="cycleSkin()">Сменить</button>
+      </div>
+    </div>
   `;
 renderAbilities();
   renderNeuralUI();
@@ -3323,7 +3337,19 @@ function setDifficulty(d){
 function toggleTheme(){
   G.theme = G.theme === "light" ? "dark" : "light";
   document.documentElement.classList.toggle("light", G.theme === "light");
+  applySkin();
   renderManage();
+}
+const SKIN_FILTERS = ["","hue-rotate(180deg) saturate(1.4)","hue-rotate(300deg) saturate(2) contrast(1.2)","hue-rotate(20deg) saturate(2.5)","hue-rotate(200deg) saturate(1.6) brightness(1.3)","hue-rotate(90deg) saturate(1.8) contrast(1.1)"];
+function cycleSkin(){
+  G.skin = (G.skin||0)+1;
+  if(G.skin >= SKIN_FILTERS.length) G.skin = 0;
+  applySkin();
+  renderManage();
+}
+function applySkin(){
+  const svg = document.querySelector(".cooler-svg");
+  if(svg) svg.style.filter = SKIN_FILTERS[G.skin||0] || "";
 }
 /* ================= ТОРГОВЫЕ ЗАКАЗЫ ================= */
 function generateOrder(){
